@@ -119,10 +119,75 @@
         </section>
 
         <section class="view" id="view-practice" aria-label="Practice" hidden>
-          <div class="card placeholder">
-            <h2>Practice</h2>
-            <p>Guided practice: current-beat highlighting, count-in, and automatic tempo progression.</p>
-            <p class="muted">Coming soon.</p>
+          <div class="card now-playing">
+            <div class="row">
+              <h2 class="practice-title" id="practiceTitle"></h2>
+              <span class="practice-bpm"><span id="practiceBpm">80</span> BPM</span>
+            </div>
+            <div class="sheet practice-sheet" id="practiceSheet" aria-label="Sheet music"></div>
+            <div class="beat-pads" id="beatPads" aria-hidden="true"></div>
+            <p class="practice-status" id="practiceStatus" role="status" aria-live="polite">Ready</p>
+            <div class="row practice-transport">
+              <span></span>
+              <button type="button" class="play-btn" id="practicePlayBtn" aria-label="Start practice" disabled>
+                <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                <svg class="icon-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1" /></svg>
+              </button>
+              <span></span>
+            </div>
+          </div>
+
+          <div class="card practice-settings" id="practiceSettings">
+            <div class="row">
+              <h2>Tempo</h2>
+              <button type="button" class="toggle" id="speedUpBtn" aria-pressed="false">Speed up automatically</button>
+            </div>
+
+            <div id="fixedTempo">
+              <div class="row tempo-row">
+                <button type="button" class="round-btn" id="practiceTempoDown" aria-label="Slower">−</button>
+                <output class="tempo"><span id="practiceTempoValue">80</span> BPM</output>
+                <button type="button" class="round-btn" id="practiceTempoUp" aria-label="Faster">+</button>
+              </div>
+              <input type="range" id="practiceTempoSlider" class="slider" min="30" max="240" aria-label="Practice tempo">
+            </div>
+
+            <div id="progression" hidden>
+              <label class="setting-label" for="startBpm">Starting BPM <strong id="startBpmValue"></strong></label>
+              <input type="range" id="startBpm" class="slider" min="30" max="240">
+              <label class="setting-label" for="targetBpm">Target BPM <strong id="targetBpmValue"></strong></label>
+              <input type="range" id="targetBpm" class="slider" min="30" max="240">
+              <div class="row setting-row">
+                <span class="setting-label">Increase by</span>
+                <div class="chips" id="stepChips" role="group" aria-label="Increase by"></div>
+              </div>
+              <div class="row setting-row">
+                <span class="setting-label">Loops per stage</span>
+                <div class="chips" id="loopChips" role="group" aria-label="Loops per stage"></div>
+              </div>
+              <div id="progressionChart"></div>
+              <div class="row plan-summary">
+                <div><span class="muted small">Tempo stages</span><strong id="stageCount"></strong></div>
+                <div><span class="muted small">Total repetitions</span><strong id="loopCount"></strong></div>
+              </div>
+            </div>
+
+            <div class="row setting-row">
+              <span class="setting-label">Count-in</span>
+              <div class="chips" id="countInChips" role="group" aria-label="Count-in"></div>
+            </div>
+            <div class="row setting-row">
+              <span class="setting-label">Metronome click</span>
+              <button type="button" class="toggle" id="practiceClickBtn" aria-pressed="true">On</button>
+            </div>
+            <div class="row setting-row" id="measureRange" hidden>
+              <span class="setting-label">Measures</span>
+              <div class="measure-range">
+                <select id="fromMeasure" aria-label="First measure"></select>
+                <span class="muted">to</span>
+                <select id="toMeasure" aria-label="Last measure"></select>
+              </div>
+            </div>
           </div>
         </section>
 

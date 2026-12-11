@@ -157,7 +157,7 @@ export function parseBackup(text) {
     if (!g || typeof g.id !== 'string' || !g.id || typeof g.query !== 'string') continue;
     if (!grooveQueryFromLink(g.query)) continue;
     const now = Date.now();
-    records.push({
+    const record = {
       schemaVersion: SCHEMA_VERSION,
       id: g.id,
       name: cleanName(g.name),
@@ -165,7 +165,10 @@ export function parseBackup(text) {
       query: grooveQueryFromLink(g.query),
       createdAt: Number.isFinite(g.createdAt) ? g.createdAt : now,
       updatedAt: Number.isFinite(g.updatedAt) ? g.updatedAt : now,
-    });
+    };
+    // Practice settings are validated when used (normalizePractice).
+    if (g.practice && typeof g.practice === 'object') record.practice = g.practice;
+    records.push(record);
   }
   return records;
 }
