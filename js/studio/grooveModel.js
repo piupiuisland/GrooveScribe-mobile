@@ -1,0 +1,306 @@
+// Groove Studio editing model.
+//
+// The studio edits the same GrooveData the classic editor uses (js/grooveData.js),
+// parsed from and serialized to the Groove Scribe URL format. One representation
+// means links from either editor open in the other, and articulations the studio
+// can't author yet (accents, ghost notes, open hi-hat, flams, …) survive edits.
+//
+// Every function here is pure apart from mutating the GrooveData it is given;
+// none touch the DOM. Operations that would delete notes never do so silently:
+// they return { ok: false, reason } and leave the groove unchanged.
+
+import { getGrooveDataFromUrlString, getUrlStringFromGrooveData } from '../urlSerialization.js';
+import { calc_notes_per_measure, isTripletDivision } from '../musicMath.js';
+import { tabLineFromAbcNoteArray } from '../noteArrays.js';
+import {
+  constant_ABC_HH_Normal,
+  constant_ABC_SN_Normal,
+  constant_ABC_KI_Normal,
+  constant_ABC_T1_Normal,
+  constant_ABC_T4_Normal,
+  constant_MAX_MEASURES,
+} from '../constants.js';
+
+/**
+ * A row of the pattern grid.
+ * @typedef {Object} Lane
+ * @property {string} id
+ * @property {string} label
+ * @property {string} tab        URL tab line name (H, S, K, T1, T4).
+ * @property {string} token      ABC token a tap writes.
+ * @property {boolean} fullKit   Only shown when "Full kit" is on.
+ * @property {string} [key]      GrooveData array property (hi-hat/snare/kick).
+ * @property {number} [tom]      Index into GrooveData.toms_array.
+ */
+
+/** @type {Lane[]} */
+export const LANES = [
+  {
+    id: 'hh',
+    label: 'Hi-hat',
+    tab: 'H',
+    key: 'hh_array',
+    token: constant_ABC_HH_Normal,
+    fullKit: false,
+  },
+  {
+    id: 'snare',
+    label: 'Snare',
+    tab: 'S',
+    key: 'snare_array',
+    token: constant_ABC_SN_Normal,
+    fullKit: false,
+  },
+  {
+    id: 'kick',
+    label: 'Kick',
+    tab: 'K',
+    key: 'kick_array',
+    token: constant_ABC_KI_Normal,
+    fullKit: false,
+  },
+  {
+    id: 'tom1',
+    label: 'High tom',
+    tab: 'T1',
+    tom: 0,
+    token: constant_ABC_T1_Normal,
+    fullKit: true,
+  },
+  {
+    id: 'floorTom',
+    label: 'Floor tom',
+    tab: 'T4',
+    tom: 3,
+    token: constant_ABC_T4_Normal,
+    fullKit: true,
+  },
+];
+
+export const DEFAULT_GROOVE_QUERY =
+  '?TimeSig=4/4&Div=8&Title=Basic%20Rock%20Beat&Tempo=80&Measures=1' +
+  '&H=|xxxxxxxx|&S=|--o---o-|&K=|o---o---|';
+
+export const TEMPO_MIN = 30;
+export const TEMPO_MAX = 240;
+
+export const TIME_SIGNATURES = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'];
+
+// Every note lane in a GrooveData, including the ones the studio does not show
+// (mid toms, stickings), so whole-groove operations keep the lanes aligned.
+function allArrays(gd) {
+  return [gd.hh_array, gd.snare_array, gd.kick_array, ...gd.toms_array, gd.sticking_array];
+}
+
+// Lanes whose notes the user can see; losing any of these needs consent.
+function audibleArrays(gd) {
+  const arrays = [gd.hh_array, gd.snare_array, gd.kick_array, ...gd.toms_array];
+  if (gd.showStickings) arrays.push(gd.sticking_array);
+  return arrays;
+}
+
+/** @returns {import('../grooveData.js').GrooveData} */
+export function parseGroove(query) {
+  const gd = getGrooveDataFromUrlString(query);
+  // Groove Scribe treats Mode=view as read-only; studio links must stay editable.
+  gd.viewMode = false;
+  gd.debugMode = false;
+  gd.showToms = hasTomNotes(gd);
+  return gd;
+}
+
+/** The groove as a Groove Scribe query string ("?TimeSig=…"). */
+export function grooveToQuery(gd) {
+  const url = getUrlStringFromGrooveData(gd);
+  return url.slice(url.indexOf('?'));
+}
+
+function laneArray(gd, lane) {
+  return lane.tom === undefined ? gd[lane.key] : gd.toms_array[lane.tom];
+}
+
+function hasNotes(array) {
+  return array.some(Boolean);
+}
+
+export function totalNotes(gd) {
+  return gd.notesPerMeasure * gd.numberOfMeasures;
+}
+
+/**
+ * What a grid cell shows: 'off', 'on' (the lane's plain note), or 'alt' (any
+ * other articulation, e.g. an accent from an imported groove), with a glyph.
+ */
+export function cellState(gd, lane, index) {
+  const token = laneArray(gd, lane)[index];
+  if (!token) return { kind: 'off', glyph: '' };
+  if (token === lane.token) return { kind: 'on', glyph: '' };
+  return { kind: 'alt', glyph: articulationGlyph(lane, token) };
+}
+
+const GLYPHS = {
+  X: '>',
+  O: '>',
+  g: '( )',
+  f: 'fl',
+  d: 'dr',
+  b: 'bz',
+  c: 'C',
+  r: 'R',
+  m: 'cb',
+  s: 'st',
+  '+': '+',
+};
+
+function articulationGlyph(lane, token) {
+  const tab = tabLineFromAbcNoteArray(lane.tab, [token], true, true, 1, 0);
+  if (lane.tab === 'H' && tab === 'o') return '○'; // open hi-hat
+  if (lane.tab === 'S' && tab === 'x') return '×'; // cross-stick
+  return GLYPHS[tab] || tab;
+}
+
+/** Tap: an empty cell gets the lane's plain note; any note is removed. */
+export function toggleCell(gd, lane, index) {
+  const array = laneArray(gd, lane);
+  array[index] = array[index] ? false : lane.token;
+  if (lane.tom !== undefined && array[index]) gd.showToms = true;
+}
+
+export function clearGroove(gd) {
+  for (const array of allArrays(gd)) array.fill(false);
+  gd.showToms = false;
+}
+
+export function setTempo(gd, bpm) {
+  const n = Math.round(Number(bpm));
+  if (Number.isNaN(n)) return gd.tempo;
+  gd.tempo = Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, n));
+  return gd.tempo;
+}
+
+export function hasTomNotes(gd) {
+  return gd.toms_array.some(hasNotes);
+}
+
+/** Show/hide the tom lanes; they stay shown while any tom has notes. */
+export function setFullKit(gd, on) {
+  gd.showToms = on || hasTomNotes(gd);
+  return gd.showToms;
+}
+
+/** Rebuild every lane measure-by-measure with a new slot count. */
+function reshape(gd, newPerMeasure, mapIndex) {
+  const oldPerMeasure = gd.notesPerMeasure;
+  for (const array of allArrays(gd)) {
+    const old = array.slice();
+    array.length = 0;
+    for (let m = 0; m < gd.numberOfMeasures; m++) {
+      for (let i = 0; i < newPerMeasure; i++) {
+        const from = mapIndex(i);
+        array.push(from === null ? false : old[m * oldPerMeasure + from] || false);
+      }
+    }
+  }
+  gd.notesPerMeasure = newPerMeasure;
+}
+
+/**
+ * Change the subdivision (e.g. 1/8 ↔ 1/16). Notes keep their musical position;
+ * refuses (no change) if a coarser grid would drop notes, or the two grids
+ * don't line up (straight ↔ triplet).
+ */
+export function setDivision(gd, division) {
+  if (division === gd.timeDivision) return { ok: true };
+  if (isTripletDivision(division) !== isTripletDivision(gd.timeDivision)) {
+    return { ok: false, reason: 'triplets' };
+  }
+  const oldPer = gd.notesPerMeasure;
+  const newPer = calc_notes_per_measure(division, gd.numBeats, gd.noteValue);
+  if (!Number.isInteger(newPer)) return { ok: false, reason: 'unsupported' };
+
+  if (newPer > oldPer) {
+    const factor = newPer / oldPer;
+    if (!Number.isInteger(factor)) return { ok: false, reason: 'unsupported' };
+    reshape(gd, newPer, (i) => (i % factor === 0 ? i / factor : null));
+  } else {
+    const factor = oldPer / newPer;
+    if (!Number.isInteger(factor)) return { ok: false, reason: 'unsupported' };
+    const wouldDrop = audibleArrays(gd).some((array) =>
+      array.some((token, index) => token && (index % oldPer) % factor !== 0)
+    );
+    if (wouldDrop) return { ok: false, reason: 'would-drop-notes' };
+    reshape(gd, newPer, (i) => i * factor);
+  }
+  gd.timeDivision = division;
+  return { ok: true };
+}
+
+/**
+ * Change the time signature. Each measure keeps its notes from the start; a
+ * shorter measure would cut notes off the end, which needs { force: true }.
+ */
+export function setTimeSignature(gd, top, bottom, { force = false } = {}) {
+  // Keep the same note value per slot (an 8th stays an 8th) where possible.
+  const slotValue = gd.timeDivision;
+  const newPer = calc_notes_per_measure(slotValue, top, bottom);
+  if (!Number.isInteger(newPer) || newPer < 1) return { ok: false, reason: 'unsupported' };
+  const oldPer = gd.notesPerMeasure;
+  if (newPer < oldPer && !force) {
+    const wouldDrop = audibleArrays(gd).some((array) =>
+      array.some((token, index) => token && index % oldPer >= newPer)
+    );
+    if (wouldDrop) return { ok: false, reason: 'would-drop-notes' };
+  }
+  reshape(gd, newPer, (i) => (i < oldPer ? i : null));
+  gd.numBeats = top;
+  gd.noteValue = bottom;
+  return { ok: true };
+}
+
+export function addMeasure(gd) {
+  if (gd.numberOfMeasures >= constant_MAX_MEASURES) return { ok: false, reason: 'max-measures' };
+  for (const array of allArrays(gd)) {
+    for (let i = 0; i < gd.notesPerMeasure; i++) array.push(false);
+  }
+  gd.numberOfMeasures++;
+  return { ok: true };
+}
+
+/** Remove the last measure; needs { force: true } if it has notes. */
+export function removeMeasure(gd, { force = false } = {}) {
+  if (gd.numberOfMeasures <= 1) return { ok: false, reason: 'min-measures' };
+  const start = (gd.numberOfMeasures - 1) * gd.notesPerMeasure;
+  if (!force && audibleArrays(gd).some((array) => array.slice(start).some(Boolean))) {
+    return { ok: false, reason: 'would-drop-notes' };
+  }
+  for (const array of allArrays(gd)) array.length = start;
+  gd.numberOfMeasures--;
+  return { ok: true };
+}
+
+/** Counting labels for one measure: 1 & 2 &, 1 e & a, 1 trip let, … */
+export function beatLabels(gd) {
+  const perBeat = gd.notesPerMeasure / gd.numBeats;
+  const names =
+    {
+      1: [''],
+      2: ['', '&'],
+      3: ['', 'trip', 'let'],
+      4: ['', 'e', '&', 'a'],
+      6: ['', 'ta', 'ta', '&', 'ta', 'ta'],
+    }[perBeat] || null;
+  const labels = [];
+  for (let i = 0; i < gd.notesPerMeasure; i++) {
+    const beat = Math.floor(i / perBeat) + 1;
+    const sub = i % perBeat;
+    if (sub === 0) labels.push(String(beat));
+    else labels.push(names ? names[sub] : '·');
+  }
+  return labels;
+}
+
+/** Display label for a subdivision value ("1/8", "1/16", "1/8 trip", …). */
+export function divisionLabel(division) {
+  if (isTripletDivision(division)) return `1/${(division / 3) * 2} trip`;
+  return `1/${division}`;
+}

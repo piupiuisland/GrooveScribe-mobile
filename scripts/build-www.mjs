@@ -17,6 +17,7 @@ const OUT = join(repoRoot, 'www');
 // The app entry + app-wired pages, plus every asset dir they load.
 const ITEMS = [
   'index.html',
+  'studio.html',
   'manifest.webmanifest',
   'service-worker.js',
   'GrooveEmbed.html',

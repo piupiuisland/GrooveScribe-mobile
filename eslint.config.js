@@ -112,6 +112,7 @@ export default [
       'js/groove_display.js',
       'js/main.js',
       'js/pwa.js',
+      'js/studio/**/*.js',
     ],
     languageOptions: {
       sourceType: 'module',
