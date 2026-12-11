@@ -96,8 +96,13 @@ describe('web app manifest', () => {
   it('is installable as a standalone app with relative URLs', () => {
     expect(manifest.display).toBe('standalone');
     // Relative so the app works under a sub-path such as GitHub Pages /<repo>/.
-    expect(manifest.start_url).toBe('./');
     expect(manifest.scope).toBe('./');
+    // The installed app opens the Groove Studio editor.
+    expect(manifest.start_url).toBe('studio.html');
+  });
+
+  it('starts on a page that is precached, so it launches offline', () => {
+    expect(precacheUrls()).toContain(manifest.start_url);
   });
 
   it('provides 192px, 512px and maskable icons', () => {

@@ -3,7 +3,7 @@
   "short_name": "Groove Studio",
   "description": "Write, play and practise drum grooves. Works offline.",
   "id": "./",
-  "start_url": "./",
+  "start_url": "studio.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

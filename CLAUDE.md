@@ -19,8 +19,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                 |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **742 tests** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                              |
-| `npm run test:e2e`     | Playwright golden-master — **83 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
+| `npm test`             | Vitest unit suite — **762 tests** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                              |
+| `npm run test:e2e`     | Playwright golden-master — **91 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
 | `npm run lint`         | ESLint — **0 errors** (~82 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                               |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~296 known errors baseline; changes should be typecheck-**neutral**                                                                      |
 | `npm run knip`         | no unused exports/files                                                                                                                                                     |
@@ -93,9 +93,9 @@ Installable + offline: `manifest.webmanifest`, `service-worker.js` (app root), i
 
 ### Groove Studio editor (`studio.html`, `js/studio/`)
 
-The new mobile-first editor (dark UI, bottom tabs Editor / My Grooves / Practice). It reuses the
-engine, not the classic editor's UI. `index.html` (classic editor) stays as-is until the studio
-covers its features, then the manifest `start_url` switches over.
+The new mobile-first editor (dark UI, bottom tabs Editor / My Grooves / Practice) and the
+installed app's start page (manifest `start_url`). It reuses the engine, not the classic editor's
+UI; `index.html` (classic editor) is still served and linked from Settings.
 
 - `grooveModel.js` — pure editing ops on a `GrooveData` (tap, clear, tempo, subdivision, time sig,
   measures). State **is** a GrooveData parsed from / serialized to the Groove Scribe URL, so links
@@ -103,7 +103,15 @@ covers its features, then the manifest `start_url` switches over.
   return `{ ok: false, reason }` and change nothing (callers ask, then pass `{ force: true }`).
 - `engine.js` — adapter over `GrooveUtils`: overrides `getTempo`/`getSwing` and the
   `midiEventCallbacks` (no classic player widget). `position()` reads the MIDI clock.
-- `app.js` — UI controller; mirrors the groove to the page URL and `localStorage`.
+- `app.js` — UI controller. The editor always edits one **library record**; edits autosave to
+  IndexedDB (400 ms debounce) and are stashed synchronously in `localStorage` first, recovered on
+  next launch (iOS can kill a backgrounded PWA mid-write). URL = groove query + `#g=<record id>`:
+  reload reopens the record; a link without `#g` is imported as a new record.
+- `library.js` — pure My Grooves logic: versioned records `{schemaVersion, id, name, folder,
+query, createdAt, updatedAt}` whose content is the Groove Scribe query; search/folders; JSON
+  backup (`kind: 'groove-studio-backup'`) and merge-restore (newer `updatedAt` wins, never deletes).
+- `storage.js` — IndexedDB store (`groove-studio` db, `grooves` store) + in-memory fallback.
+- `libraryView.js` — My Grooves tab DOM (list, action sheet `<dialog>`, import, backup/restore).
 - Toms: only T1 (high) and T4 (floor) round-trip through the URL format; mid tom is M4 work.
 
 ### Tests
