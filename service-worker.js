@@ -16,7 +16,7 @@
 // Bump CACHE_VERSION whenever PRECACHE_URLS changes; old caches are deleted on
 // activate.
 
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_NAME = `groove-studio-${CACHE_VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;
 
@@ -76,6 +76,9 @@ const PRECACHE_URLS = [
   'js/studio/app.js',
   'js/studio/engine.js',
   'js/studio/grooveModel.js',
+  'js/studio/library.js',
+  'js/studio/libraryView.js',
+  'js/studio/storage.js',
 
   // Drum sounds. MIDI.js picks ogg or mp3 depending on the browser (Safari: mp3).
   'soundfont/gunshot-ogg.js',
@@ -151,7 +154,7 @@ async function networkFirst(request, { fallbackToApp = false } = {}) {
   } catch {
     const cached =
       (await cache.match(request, { ignoreSearch: true })) ||
-      (fallbackToApp && (await cache.match('index.html')));
+      (fallbackToApp && (await cache.match('studio.html')));
     if (cached) return cached;
     return network; // nothing cached: wait for the network after all
   }

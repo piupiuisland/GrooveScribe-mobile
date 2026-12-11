@@ -97,10 +97,24 @@
         </section>
 
         <section class="view" id="view-library" aria-label="My Grooves" hidden>
-          <div class="card placeholder">
-            <h2>My Grooves</h2>
-            <p>Your saved exercises will live here: save, rename, duplicate, folders and backup.</p>
-            <p class="muted">Coming next. For now, your current groove is kept automatically and its link can be shared.</p>
+          <div class="row lib-head">
+            <h2 class="page-title">My Grooves</h2>
+            <button type="button" class="pill pill-solid" id="newGrooveBtn">+ New groove</button>
+          </div>
+          <input type="search" id="librarySearch" class="title-input" placeholder="Search grooves…" aria-label="Search grooves" autocomplete="off">
+          <div class="chips folder-chips" id="folderChips" role="group" aria-label="Folders" hidden></div>
+          <ul class="card groove-list" id="grooveList" aria-label="Saved grooves"></ul>
+
+          <div class="card backup-card">
+            <h2>Import &amp; backup</h2>
+            <p class="muted small">Grooves are saved on this device only. Back up now and then, especially before deleting the app or clearing Safari data.</p>
+            <p class="warning small" id="storageWarning" hidden>Saving isn’t available in this browser mode, so grooves will be lost when you close the app.</p>
+            <div class="row wrap">
+              <button type="button" class="pill" id="importLinkBtn">Import link</button>
+              <button type="button" class="pill" id="backupBtn">Back up</button>
+              <button type="button" class="pill" id="restoreBtn">Restore</button>
+              <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+            </div>
           </div>
         </section>
 
@@ -116,7 +130,7 @@
           <div class="card placeholder">
             <h2>Settings</h2>
             <p><a href="index.html" id="classicLink">Open this groove in the classic editor</a></p>
-            <p class="muted">Appearance, drum kit, audio and backup settings are coming.</p>
+            <p class="muted">Back up and restore your grooves from My Grooves. Appearance, drum kit and audio settings are coming.</p>
           </div>
         </section>
       </main>
@@ -135,6 +149,19 @@
           <span>Practice</span>
         </button>
       </nav>
+
+      <dialog class="sheet-dialog" id="grooveActions" aria-labelledby="grooveActionsTitle">
+        <form method="dialog">
+          <p class="sheet-title" id="grooveActionsTitle"></p>
+          <button value="open">Open in editor</button>
+          <button value="rename">Rename</button>
+          <button value="duplicate">Duplicate</button>
+          <button value="move">Move to folder</button>
+          <button value="share">Share link</button>
+          <button value="delete" class="danger">Delete</button>
+          <button value="cancel" class="cancel">Cancel</button>
+        </form>
+      </dialog>
 
       <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     </div>
