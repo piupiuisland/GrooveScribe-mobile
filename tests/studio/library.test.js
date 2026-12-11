@@ -144,6 +144,13 @@ describe('backup and restore', () => {
     expect(parseBackup(text)).toEqual(records);
   });
 
+  it('keeps per-groove practice settings', () => {
+    const practice = { speedUp: true, startBpm: 60, targetBpm: 100 };
+    const records = [{ ...rec('A', 1), practice }];
+    const text = JSON.stringify(makeBackup(records, 0));
+    expect(parseBackup(text)[0].practice).toEqual(practice);
+  });
+
   it('names backup files by date', () => {
     expect(backupFileName(Date.UTC(2026, 11, 11, 12))).toBe('groove-studio-backup-2026-12-11.json');
   });

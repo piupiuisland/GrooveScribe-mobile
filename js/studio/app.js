@@ -33,6 +33,7 @@ import { createRecord, grooveQueryFromLink } from './library.js';
 import { openStore } from './storage.js';
 import { createLibraryView } from './libraryView.js';
 import { StudioEngine } from './engine.js';
+import { createPracticeView } from './practiceView.js';
 import { registerServiceWorker } from '../pwa.js';
 
 const CURRENT_ID_KEY = 'grooveStudio.currentId';
@@ -52,6 +53,7 @@ let record = null;
 let groove = null;
 let fullKit = localStorage.getItem(FULL_KIT_KEY) === '1';
 let library = null;
+let practice = null;
 
 // ---------------------------------------------------------------- persistence
 
@@ -111,6 +113,14 @@ async function recoverUnsaved() {
     console.warn('Could not recover the last unsaved edit', error);
   }
   localStorage.removeItem(UNSAVED_KEY);
+}
+
+/** Practice settings belong to the groove but changing them isn't an edit. */
+function savePractice(settings) {
+  record = { ...record, practice: settings };
+  const stash = localStorage.getItem(UNSAVED_KEY);
+  if (stash) localStorage.setItem(UNSAVED_KEY, JSON.stringify(record));
+  if (!saveTimer) saveNow();
 }
 
 function persist() {
@@ -412,6 +422,14 @@ function showView(name) {
     if (button.dataset.nav === name) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
+  if (name === 'practice') {
+    engine.stop();
+    practice.enter();
+    return;
+  }
+  practice.leave();
+  // Practice plays its own copy of the groove; point playback back at the editor's.
+  engine.setGroove(groove);
   if (name === 'editor') renderSheet();
   else engine.stop();
   if (name === 'library') library.refresh();
@@ -468,6 +486,12 @@ async function start() {
       record = null;
       openRecord(rest[0] || (await store.put(createRecord(DEFAULT_GROOVE_QUERY))), { show: false });
     },
+  });
+  practice = createPracticeView({
+    engine,
+    record: () => record,
+    groove: () => groove,
+    save: savePractice,
   });
   openRecord(await initialRecord(), { show: false });
   requestAnimationFrame(tick);

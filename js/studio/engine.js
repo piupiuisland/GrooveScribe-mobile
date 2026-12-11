@@ -19,17 +19,43 @@ export class StudioEngine {
     this.groove = null;
     this.ready = false;
     this.playing = false;
-    this.listeners = { ready: [], play: [], stop: [] };
+    this.listeners = { ready: [], play: [], stop: [], loop: [] };
+    /** Count-in measures played before the groove when playback starts. */
+    this.countInMeasures = 0;
+    this.countInLeft = 0;
+    /** True while the loaded MIDI is a count-in measure. */
+    this.inCountIn = false;
+    this.savedNoteMapping = null;
 
     const gu = this.gu;
     gu.getTempo = () => (this.groove ? this.groove.tempo : 80);
     gu.getSwing = () => (this.groove ? this.groove.swingPercent : 0);
 
     const callbacks = gu.midiEventCallbacks;
-    callbacks.loadMidiDataEvent = () => {
+    callbacks.loadMidiDataEvent = (_root, playStarting) => {
       if (!this.groove) return;
+      if (playStarting) this.countInLeft = this.countInMeasures;
+      if (this.countInLeft > 0) {
+        // A measure of clicks, loaded as its own loop; the groove follows.
+        this.countInLeft--;
+        this.setCountIn(true);
+        gu.loadMIDIFromURL(
+          gu.MIDI_build_midi_url_count_in_track(this.groove.numBeats, this.groove.noteValue)
+        );
+        gu.midiNoteHasChanged(); // reload at the next repeat
+        return;
+      }
+      if (this.inCountIn) {
+        this.setCountIn(false);
+        gu.resetMetronomeOptionsOffsetClickStartRotation();
+      }
       gu.loadMIDIFromURL(gu.create_MIDIURLFromGrooveData(this.groove));
       callbacks.noteHasChangedSinceLastDataLoad = false;
+    };
+    // Fires at the end of every loop, before the next loop's MIDI is loaded,
+    // so a listener can change the groove (e.g. its tempo) for the next loop.
+    callbacks.notePlaying = (_root, type) => {
+      if (type === 'complete') this.emit('loop');
     };
     callbacks.midiInitialized = () => {
       this.ready = true;
@@ -41,10 +67,25 @@ export class StudioEngine {
     };
     callbacks.stopEvent = () => {
       this.playing = false;
+      this.setCountIn(false);
       this.emit('stop');
     };
     callbacks.pauseEvent = callbacks.stopEvent;
     callbacks.repeatChangeEvent = () => {};
+  }
+
+  // While count-in clicks play, the engine's note-highlighting would map them
+  // onto the groove's notes; hide the mapping so nothing is highlighted.
+  setCountIn(on) {
+    if (on === this.inCountIn) return;
+    this.inCountIn = on;
+    if (on) {
+      this.savedNoteMapping = this.gu.note_mapping_array;
+      this.gu.note_mapping_array = null;
+    } else {
+      this.gu.note_mapping_array = this.savedNoteMapping ?? this.gu.note_mapping_array;
+      this.savedNoteMapping = null;
+    }
   }
 
   on(event, fn) {
@@ -76,7 +117,13 @@ export class StudioEngine {
       { ...gd, title: '', author: '', comments: '' },
       width
     );
-    return this.gu.renderABCtoSVG(abc).svg;
+    const svg = this.gu.renderABCtoSVG(abc).svg;
+    if (this.inCountIn) {
+      // keep highlighting off until the count-in ends (see setCountIn)
+      this.savedNoteMapping = this.gu.note_mapping_array;
+      this.gu.note_mapping_array = null;
+    }
+    return svg;
   }
 
   play() {

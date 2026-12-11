@@ -1,0 +1,319 @@
+// Practice tab: plays the groove open in the editor with practice settings
+// (tempo or automatic speed-up, count-in, click, measure range) and shows the
+// current beat as big pads, the current note on the staff, and progress.
+//
+// Timing for the display comes from the MIDI player's clock (engine.position);
+// tempo changes are applied at loop boundaries via the engine's 'loop' event.
+
+import {
+  STEP_OPTIONS,
+  LOOP_OPTIONS,
+  COUNT_IN_OPTIONS,
+  normalizePractice,
+  tempoStages,
+  planSummary,
+  progressAt,
+  practiceGroove,
+  beatAt,
+  progressionChartSvg,
+} from './practice.js';
+import { setTempo } from './grooveModel.js';
+
+const $ = (id) => document.getElementById(id);
+
+function countInLabel(bars) {
+  if (bars === 0) return 'Off';
+  return bars === 1 ? '1 bar' : `${bars} bars`;
+}
+
+/** Light pad `beat` (-1: none); count-in beats look different. */
+function lightPad(beat, countIn) {
+  const pads = $('beatPads').children;
+  for (let i = 0; i < pads.length; i++) {
+    pads[i].classList.toggle('on', i === beat);
+    pads[i].classList.toggle('count-in', countIn && i === beat);
+  }
+}
+
+/**
+ * @param {Object} deps
+ * @param {import('./engine.js').StudioEngine} deps.engine
+ * @param {() => Object} deps.record   The open library record.
+ * @param {() => Object} deps.groove   The open GrooveData.
+ * @param {(settings: Object) => void} deps.save  Store practice settings on the record.
+ */
+export function createPracticeView(deps) {
+  const { engine } = deps;
+  let settings = null;
+  let running = false;
+  let loop = 0;
+  let playing = null; // the GrooveData being played
+  let visible = false;
+  let lastPad = '';
+  let wasCountIn = false;
+
+  // ------------------------------------------------------------- settings
+
+  function load() {
+    settings = normalizePractice(deps.record().practice, deps.groove());
+  }
+
+  function update(changes) {
+    settings = normalizePractice({ ...settings, ...changes }, deps.groove());
+    deps.save(settings);
+    renderSettings();
+    renderPreview();
+  }
+
+  const chips = (id, options, value, label) => {
+    $(id).innerHTML = options
+      .map(
+        (o) =>
+          `<button type="button" class="chip" data-value="${o}" aria-pressed="${o === value}">${label(o)}</button>`
+      )
+      .join('');
+  };
+
+  function renderSettings() {
+    const s = settings;
+    $('speedUpBtn').setAttribute('aria-pressed', String(s.speedUp));
+    $('fixedTempo').hidden = s.speedUp;
+    $('progression').hidden = !s.speedUp;
+    $('practiceTempoValue').textContent = String(s.bpm);
+    $('practiceTempoSlider').value = String(s.bpm);
+    $('startBpm').value = String(s.startBpm);
+    $('startBpmValue').textContent = String(s.startBpm);
+    $('targetBpm').value = String(s.targetBpm);
+    $('targetBpmValue').textContent = String(s.targetBpm);
+    chips('stepChips', STEP_OPTIONS, s.step, (o) => `${o} BPM`);
+    chips('loopChips', LOOP_OPTIONS, s.loopsPerStage, String);
+    chips('countInChips', COUNT_IN_OPTIONS, s.countIn, countInLabel);
+    $('practiceClickBtn').setAttribute('aria-pressed', String(s.metronome));
+    $('practiceClickBtn').textContent = s.metronome ? 'On' : 'Off';
+
+    const { stages, totalLoops } = planSummary(s);
+    $('stageCount').textContent = String(stages);
+    $('loopCount').textContent = String(totalLoops ?? '∞');
+    $('progressionChart').innerHTML = progressionChartSvg(
+      s,
+      running ? progressAt(s, loop).stage : -1
+    );
+
+    const measures = deps.groove().numberOfMeasures;
+    $('measureRange').hidden = measures < 2;
+    const options = (selected) =>
+      Array.from(
+        { length: measures },
+        (_, i) =>
+          `<option value="${i + 1}"${i + 1 === selected ? ' selected' : ''}>${i + 1}</option>`
+      ).join('');
+    $('fromMeasure').innerHTML = options(s.fromMeasure);
+    $('toMeasure').innerHTML = options(s.toMeasure);
+
+    // While running only the fixed tempo can change; everything else applies
+    // to the next run.
+    for (const el of $('practiceSettings').querySelectorAll('button, input, select')) {
+      const live = el.closest('#fixedTempo');
+      el.disabled = running && !live;
+    }
+  }
+
+  // -------------------------------------------------------------- display
+
+  function firstBpm() {
+    return progressAt(settings, 0).bpm;
+  }
+
+  function renderPreview() {
+    const gd = running ? playing : practiceGroove(deps.groove(), settings, firstBpm());
+    $('practiceTitle').textContent = deps.record().name;
+    $('practiceBpm').textContent = String(gd.tempo);
+    const sheet = $('practiceSheet');
+    const width = Math.round(Math.max(260, Math.min(900, (sheet.clientWidth || 360) * 0.72)));
+    sheet.innerHTML = engine.renderSvg(gd, width);
+    $('beatPads').style.setProperty('--beats', String(Math.min(gd.numBeats, 6)));
+    $('beatPads').innerHTML = Array.from(
+      { length: gd.numBeats },
+      (_, i) => `<span class="pad${i === 0 ? ' downbeat' : ''}">${i + 1}</span>`
+    ).join('');
+    lastPad = '';
+    renderStatus();
+  }
+
+  function renderStatus() {
+    let text;
+    if (!running) {
+      const { stages, totalLoops } = planSummary(settings);
+      text = settings.speedUp
+        ? `${settings.startBpm} → ${settings.targetBpm} BPM · ${stages} stages · ${totalLoops} loops`
+        : 'Ready';
+    } else if (engine.inCountIn) {
+      text = 'Count-in…';
+    } else if (settings.speedUp) {
+      const p = progressAt(settings, loop);
+      text = p.finished
+        ? 'Target tempo reached. Keep going!'
+        : `Stage ${p.stage + 1} of ${p.stages} · loop ${p.loopInStage + 1} of ${settings.loopsPerStage}`;
+    } else {
+      text = `Loop ${loop + 1}`;
+    }
+    $('practiceStatus').textContent = text;
+  }
+
+  // Light the pad for the current beat, from the MIDI clock.
+  function tick() {
+    if (!visible) return;
+    // The count-in ends between loops without a 'loop' event of its own.
+    if (engine.inCountIn !== wasCountIn) {
+      wasCountIn = engine.inCountIn;
+      if (running) renderStatus();
+    }
+    const pos = running && playing ? engine.position() : null;
+    let key = '';
+    let beat = -1;
+    if (pos !== null) {
+      const measures = engine.inCountIn ? 1 : playing.numberOfMeasures;
+      const at = beatAt(pos, measures, playing.numBeats);
+      beat = at.beat;
+      key = `${engine.inCountIn ? 'c' : 'p'}${at.measure}:${beat}`;
+    }
+    if (key !== lastPad) lightPad(beat, engine.inCountIn);
+    lastPad = key;
+    requestAnimationFrame(tick);
+  }
+
+  // ------------------------------------------------------------ playback
+
+  function start() {
+    loop = 0;
+    playing = practiceGroove(deps.groove(), settings, firstBpm());
+    engine.countInMeasures = settings.countIn;
+    engine.setGroove(playing);
+    running = true;
+    renderSettings();
+    renderPreview();
+    engine.play();
+  }
+
+  function stop() {
+    engine.stop();
+  }
+
+  engine.on('loop', () => {
+    if (!running || engine.inCountIn) return; // count-in measures don't count
+    loop++;
+    const bpm = progressAt(settings, loop).bpm;
+    if (bpm !== playing.tempo) {
+      playing = { ...playing, tempo: bpm };
+      engine.setGroove(playing); // takes effect for the loop starting now
+      $('practiceBpm').textContent = String(bpm);
+      $('progressionChart').innerHTML = progressionChartSvg(
+        settings,
+        progressAt(settings, loop).stage
+      );
+    }
+    renderStatus();
+  });
+
+  engine.on('play', () => {
+    if (!running) return;
+    $('practicePlayBtn').classList.add('is-playing');
+    $('practicePlayBtn').setAttribute('aria-label', 'Stop practice');
+    renderStatus();
+  });
+
+  engine.on('stop', () => {
+    if (!running) return;
+    running = false;
+    engine.countInMeasures = 0;
+    $('practicePlayBtn').classList.remove('is-playing');
+    $('practicePlayBtn').setAttribute('aria-label', 'Start practice');
+    renderSettings();
+    renderPreview();
+  });
+
+  const enablePlay = () => {
+    $('practicePlayBtn').disabled = false;
+  };
+  if (engine.ready) enablePlay();
+  else engine.on('ready', enablePlay);
+
+  // ------------------------------------------------------------- wiring
+
+  $('practicePlayBtn').addEventListener('click', () => (running ? stop() : start()));
+  $('speedUpBtn').addEventListener('click', () => update({ speedUp: !settings.speedUp }));
+
+  const fixedTempo = (bpm) => {
+    const value = setTempo({ tempo: settings.bpm }, bpm);
+    update({ bpm: value });
+    if (running && !settings.speedUp) {
+      playing = { ...playing, tempo: value };
+      engine.setGroove(playing);
+      $('practiceBpm').textContent = String(value);
+    }
+  };
+  $('practiceTempoDown').addEventListener('click', () => fixedTempo(settings.bpm - 1));
+  $('practiceTempoUp').addEventListener('click', () => fixedTempo(settings.bpm + 1));
+  $('practiceTempoSlider').addEventListener('change', (e) => fixedTempo(Number(e.target.value)));
+  $('practiceTempoSlider').addEventListener('input', (e) => {
+    $('practiceTempoValue').textContent = e.target.value;
+  });
+
+  // Start can't pass the target; moving the target below the start pulls it down.
+  $('startBpm').addEventListener('input', (e) => {
+    $('startBpmValue').textContent = e.target.value;
+  });
+  $('startBpm').addEventListener('change', (e) => {
+    const startBpm = Number(e.target.value);
+    update({ startBpm, targetBpm: Math.max(startBpm, settings.targetBpm) });
+  });
+  $('targetBpm').addEventListener('input', (e) => {
+    $('targetBpmValue').textContent = e.target.value;
+  });
+  $('targetBpm').addEventListener('change', (e) => {
+    const targetBpm = Number(e.target.value);
+    update({ targetBpm, startBpm: Math.min(targetBpm, settings.startBpm) });
+  });
+
+  const onChip = (id, key) =>
+    $(id).addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (chip) update({ [key]: Number(chip.dataset.value) });
+    });
+  onChip('stepChips', 'step');
+  onChip('loopChips', 'loopsPerStage');
+  onChip('countInChips', 'countIn');
+
+  $('practiceClickBtn').addEventListener('click', () => update({ metronome: !settings.metronome }));
+  $('fromMeasure').addEventListener('change', (e) => {
+    const fromMeasure = Number(e.target.value);
+    update({ fromMeasure, toMeasure: Math.max(fromMeasure, settings.toMeasure) });
+  });
+  $('toMeasure').addEventListener('change', (e) => {
+    const toMeasure = Number(e.target.value);
+    update({ toMeasure, fromMeasure: Math.min(toMeasure, settings.fromMeasure) });
+  });
+
+  return {
+    /** The tab is shown: load the open groove's settings and draw. */
+    enter() {
+      visible = true;
+      load();
+      renderSettings();
+      renderPreview();
+      requestAnimationFrame(tick);
+    },
+    /** The tab is hidden: stop playing. */
+    leave() {
+      visible = false;
+      if (running) stop();
+    },
+    get running() {
+      return running;
+    },
+    get loop() {
+      return loop;
+    },
+    stages: () => tempoStages(settings),
+  };
+}

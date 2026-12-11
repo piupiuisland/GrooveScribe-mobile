@@ -13,7 +13,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 const items = (page) => page.locator('.groove-item');
-const names = (page) => page.locator('.groove-name').allInnerTexts();
+// Retries until the list (refreshed asynchronously) matches.
+const grooveNames = (page) => page.locator('.groove-name');
 const cell = (page, lane, i) => page.locator(`.cell[data-lane="${lane}"][data-index="${i}"]`);
 
 async function open(page, path = '/studio.html') {
@@ -55,7 +56,7 @@ async function action(page, name, value) {
 test('first launch starts with the basic rock beat in the library', async ({ page }) => {
   await open(page);
   await library(page);
-  expect(await names(page)).toEqual(['Basic Rock Beat']);
+  await expect(grooveNames(page)).toHaveText(['Basic Rock Beat']);
   await expect(items(page).first().locator('.badge')).toHaveText('Editing');
   await expect(items(page).first()).toContainText('80 BPM · 1 measure · 4/4');
 });
@@ -71,7 +72,7 @@ test('edits are saved automatically and survive closing the app', async ({ page 
   await page.reload(); // reload keeps the same groove (no duplicate)
   await page.waitForSelector('#sheet svg');
   await library(page);
-  expect(await names(page)).toEqual(['Lesson 03 – Rock Beat']);
+  await expect(grooveNames(page)).toHaveText(['Lesson 03 – Rock Beat']);
 });
 
 test('opening a Groove Scribe link imports it once', async ({ page }) => {
@@ -82,7 +83,7 @@ test('opening a Groove Scribe link imports it once', async ({ page }) => {
   await page.reload();
   await page.waitForSelector('#sheet svg');
   await library(page);
-  expect(await names(page)).toEqual(['Tom Fill 01']);
+  await expect(grooveNames(page)).toHaveText(['Tom Fill 01']);
 });
 
 test('new groove, then switching between grooves', async ({ page }) => {
@@ -95,7 +96,7 @@ test('new groove, then switching between grooves', async ({ page }) => {
   await cell(page, 'snare', 4).tap();
 
   await library(page);
-  expect(await names(page)).toEqual(['New groove', 'Basic Rock Beat']);
+  await expect(grooveNames(page)).toHaveText(['New groove', 'Basic Rock Beat']);
   await page.locator('.groove-item', { hasText: 'Basic Rock Beat' }).locator('.groove-open').tap();
   await expect(page.locator('#title')).toHaveValue('Basic Rock Beat');
   await expect(page.locator('.cell.on')).toHaveCount(12);
@@ -117,17 +118,17 @@ test('rename, duplicate, folders and search', async ({ page }) => {
 
   await action(page, 'Ronnie – Lesson 01', 'duplicate');
   await expect(items(page)).toHaveCount(2);
-  expect(await names(page)).toContain('Ronnie – Lesson 01 (copy)');
+  await expect(grooveNames(page).filter({ hasText: 'Ronnie – Lesson 01 (copy)' })).toHaveCount(1);
 
   answerNextDialog(page, 'Ronnie – Drum Lessons');
   await action(page, 'Ronnie – Lesson 01 (copy)', 'move');
   await expect(page.locator('#folderChips')).toBeVisible();
   await page.locator('.chip', { hasText: 'Ronnie – Drum Lessons (1)' }).tap();
-  expect(await names(page)).toEqual(['Ronnie – Lesson 01 (copy)']);
+  await expect(grooveNames(page)).toHaveText(['Ronnie – Lesson 01 (copy)']);
   await page.locator('.chip', { hasText: 'All (2)' }).tap();
 
   await page.locator('#librarySearch').fill('copy');
-  expect(await names(page)).toEqual(['Ronnie – Lesson 01 (copy)']);
+  await expect(grooveNames(page)).toHaveText(['Ronnie – Lesson 01 (copy)']);
   await page.locator('#librarySearch').fill('zzz');
   await expect(page.locator('.groove-list .empty')).toHaveText('No grooves match.');
 });
@@ -192,7 +193,9 @@ test('back up to a file and restore from it', async ({ page }, testInfo) => {
 
   await page.locator('#restoreFile').setInputFiles(file);
   await expect(page.locator('#toast')).toHaveText('Restored: 1 added, 1 already up to date');
-  expect((await names(page)).sort()).toEqual(['Basic Rock Beat', 'New groove']);
+  await expect
+    .poll(async () => (await grooveNames(page).allInnerTexts()).sort())
+    .toEqual(['Basic Rock Beat', 'New groove']);
 
   const bad = testInfo.outputPath('bad.json');
   writeFileSync(bad, '{"hello": 1}');
