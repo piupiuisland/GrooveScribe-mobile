@@ -15,9 +15,15 @@ function precacheUrls() {
   return new Function(`return ${match[1]}`)();
 }
 
-// Local src/href references in index.html, ignoring HTML comments.
-function indexHtmlAssets() {
-  const html = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
+// The app's pages and the ES-module entry point each one loads.
+const PAGES = [
+  { page: 'index.html', entry: 'js/main.js' },
+  { page: 'studio.html', entry: 'js/studio/app.js' },
+];
+
+// Local src/href references in a page, ignoring HTML comments.
+function pageAssets(page) {
+  const html = read(page).replace(/<!--[\s\S]*?-->/g, '');
   const refs = [...html.matchAll(/\b(?:src|href)=["']([^"'#]+)["']/g)].map((m) => m[1]);
   return refs
     .filter((r) => !/^(?:[a-z]+:|\/\/)/i.test(r)) // drop http:, mailto:, javascript:, //host
@@ -51,15 +57,20 @@ describe('service worker precache list', () => {
     expect(missing).toEqual([]);
   });
 
-  it('covers every local asset referenced by index.html', () => {
-    const missing = indexHtmlAssets().filter((a) => !urls.includes(a));
-    expect(missing).toEqual([]);
-  });
+  for (const { page, entry } of PAGES) {
+    it(`covers every local asset referenced by ${page}`, () => {
+      expect(urls).toContain(page);
+      const missing = pageAssets(page).filter((a) => !urls.includes(a));
+      expect(missing).toEqual([]);
+    });
 
-  it('covers the whole ES-module graph of js/main.js', () => {
-    const missing = moduleGraph('js/main.js').filter((m) => !urls.includes(m));
-    expect(missing).toEqual([]);
-  });
+    it(`covers the whole ES-module graph of ${entry}`, () => {
+      const graph = moduleGraph(entry);
+      expect(graph.length).toBeGreaterThan(3); // guards against a regex that finds nothing
+      const missing = graph.filter((m) => !urls.includes(m));
+      expect(missing).toEqual([]);
+    });
+  }
 
   it('covers the manifest icons, which must exist', () => {
     const manifest = JSON.parse(read('manifest.webmanifest'));
@@ -96,7 +107,7 @@ describe('web app manifest', () => {
     expect(manifest.icons.some((i) => i.purpose === 'maskable')).toBe(true);
   });
 
-  it('is linked from index.html', () => {
-    expect(read('index.html')).toMatch(/<link rel="manifest" href="manifest.webmanifest">/);
+  it.each(PAGES.map((p) => p.page))('is linked from %s', (page) => {
+    expect(read(page)).toMatch(/<link rel="manifest" href="manifest.webmanifest">/);
   });
 });

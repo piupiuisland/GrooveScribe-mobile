@@ -1,6 +1,13 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["index.html", "tests/**/*.test.js", "tests-e2e/**/*.spec.js", "*.config.js"],
+  "entry": [
+    "index.html",
+    "studio.html",
+    "js/studio/app.js",
+    "tests/**/*.test.js",
+    "tests-e2e/**/*.spec.js",
+    "*.config.js"
+  ],
   "project": ["js/**/*.js", "tests/**/*.js", "tests-e2e/**/*.js"],
   "ignore": [
     "js/abc2svg-1.js",

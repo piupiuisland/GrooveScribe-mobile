@@ -19,8 +19,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                 |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **718 pass** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                               |
-| `npm run test:e2e`     | Playwright golden-master — **74 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
+| `npm test`             | Vitest unit suite — **742 tests** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                              |
+| `npm run test:e2e`     | Playwright golden-master — **83 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
 | `npm run lint`         | ESLint — **0 errors** (~82 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                               |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~296 known errors baseline; changes should be typecheck-**neutral**                                                                      |
 | `npm run knip`         | no unused exports/files                                                                                                                                                     |
@@ -90,6 +90,21 @@ Installable + offline: `manifest.webmanifest`, `service-worker.js` (app root), i
   cache-first. Only same-origin requests are handled.
 - Playwright blocks service workers suite-wide (`serviceWorkers: 'block'`) so the golden
   master is unaffected; `tests-e2e/pwa.spec.js` opts in and tests offline for real.
+
+### Groove Studio editor (`studio.html`, `js/studio/`)
+
+The new mobile-first editor (dark UI, bottom tabs Editor / My Grooves / Practice). It reuses the
+engine, not the classic editor's UI. `index.html` (classic editor) stays as-is until the studio
+covers its features, then the manifest `start_url` switches over.
+
+- `grooveModel.js` — pure editing ops on a `GrooveData` (tap, clear, tempo, subdivision, time sig,
+  measures). State **is** a GrooveData parsed from / serialized to the Groove Scribe URL, so links
+  work in both editors and articulations it can't author survive. Ops that would delete notes
+  return `{ ok: false, reason }` and change nothing (callers ask, then pass `{ force: true }`).
+- `engine.js` — adapter over `GrooveUtils`: overrides `getTempo`/`getSwing` and the
+  `midiEventCallbacks` (no classic player widget). `position()` reads the MIDI clock.
+- `app.js` — UI controller; mirrors the groove to the page URL and `localStorage`.
+- Toms: only T1 (high) and T4 (floor) round-trip through the URL format; mid tom is M4 work.
 
 ### Tests
 
