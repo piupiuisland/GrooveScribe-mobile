@@ -16,7 +16,7 @@
 // Bump CACHE_VERSION whenever PRECACHE_URLS changes; old caches are deleted on
 // activate.
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = `groove-studio-${CACHE_VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;
 
@@ -81,13 +81,12 @@ const PRECACHE_URLS = [
   'images/FlamImage.svg',
   'images/NotationKey.svg',
   'images/NotationKeySmall.svg',
-  'images/gscribe-icon-96.png',
-  'images/gscribe-icon-192.png',
-  'images/apple-touch-icon.png',
   'images/icons/icon-192.png',
   'images/icons/icon-512.png',
   'images/icons/icon-maskable-512.png',
   'images/icons/apple-touch-icon-180.png',
+  'images/icons/favicon-32.png',
+  'images/icons/favicon-96.png',
 ];
 
 const NETWORK_FIRST = /\.(?:html|js|mjs|css|webmanifest)$/;
