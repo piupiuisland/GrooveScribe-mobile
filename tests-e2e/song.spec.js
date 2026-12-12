@@ -87,7 +87,7 @@ test('parts: name, copy 2 bars, repeat ×4 – shown as one repeated line', asyn
   await expect(page.locator('.part-tab')).toHaveText(['Intro2 bars', 'Verse4 bars · ×4']);
   await expect(lines(page)).toHaveCount(2); // the 4-bar verse fits one line
   await expect(lines(page).nth(1)).toContainText('Verse');
-  await expect(lines(page).nth(1)).toContainText('×4');
+  await expect(lines(page).nth(1)).toContainText('Play 4x');
   await expect(page.locator('#songInfo')).toHaveText(
     '80 BPM · 4/4 · 1/8 notes · 6 measures (18 with repeats)'
   );
