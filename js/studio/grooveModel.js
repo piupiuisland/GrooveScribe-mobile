@@ -304,3 +304,57 @@ export function divisionLabel(division) {
   if (isTripletDivision(division)) return `1/${(division / 3) * 2} trip`;
   return `1/${division}`;
 }
+
+/**
+ * An empty groove: `measures` measures of rests in the given meter and
+ * subdivision.
+ * @returns {import('../grooveData.js').GrooveData}
+ */
+export function emptyGroove({ top = 4, bottom = 4, division = 8, measures = 1, tempo = 80 } = {}) {
+  const perMeasure = calc_notes_per_measure(division, top, bottom);
+  const tab = '|' + `${'-'.repeat(perMeasure)}|`.repeat(measures);
+  return parseGroove(
+    `?TimeSig=${top}/${bottom}&Div=${division}&Tempo=${tempo}&Measures=${measures}` +
+      `&H=${tab}&S=${tab}&K=${tab}`
+  );
+}
+
+/**
+ * A copy of `count` measures of a groove starting at measure `from` (0-based).
+ * The original is not modified.
+ * @returns {import('../grooveData.js').GrooveData}
+ */
+export function sliceMeasures(gd, from, count) {
+  const start = from * gd.notesPerMeasure;
+  const end = (from + count) * gd.notesPerMeasure;
+  const slice = (array) => array.slice(start, end);
+  return {
+    ...gd,
+    numberOfMeasures: count,
+    hh_array: slice(gd.hh_array),
+    snare_array: slice(gd.snare_array),
+    kick_array: slice(gd.kick_array),
+    sticking_array: slice(gd.sticking_array),
+    toms_array: gd.toms_array.map(slice),
+  };
+}
+
+/**
+ * The grooves one after another as one groove (same meter and subdivision
+ * assumed); its other settings come from the first. The inputs are not modified.
+ * @returns {import('../grooveData.js').GrooveData}
+ */
+export function concatGrooves(grooves) {
+  const [first] = grooves;
+  const join = (pick) => grooves.flatMap(pick);
+  return {
+    ...first,
+    numberOfMeasures: grooves.reduce((sum, gd) => sum + gd.numberOfMeasures, 0),
+    hh_array: join((gd) => gd.hh_array),
+    snare_array: join((gd) => gd.snare_array),
+    kick_array: join((gd) => gd.kick_array),
+    sticking_array: join((gd) => gd.sticking_array),
+    toms_array: first.toms_array.map((_, t) => join((gd) => gd.toms_array[t])),
+    showToms: grooves.some((gd) => gd.showToms),
+  };
+}

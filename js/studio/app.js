@@ -15,7 +15,6 @@ import {
   TIME_SIGNATURES,
   parseGroove,
   grooveToQuery,
-  cellState,
   toggleCell,
   clearGroove,
   setTempo,
@@ -25,16 +24,19 @@ import {
   setTimeSignature,
   addMeasure,
   removeMeasure,
-  beatLabels,
   divisionLabel,
   totalNotes,
 } from './grooveModel.js';
-import { createRecord, grooveQueryFromLink } from './library.js';
+import { createRecord, grooveQueryFromLink, isSong } from './library.js';
 import { openStore } from './storage.js';
 import { createLibraryView } from './libraryView.js';
 import { StudioEngine } from './engine.js';
 import { createPracticeView } from './practiceView.js';
-import { createPdfExporter } from './exportPdf.js';
+import { createPdfExporter, PRINT_NOTATION_WIDTH, PRINT_MEASURES_PER_LINE } from './exportPdf.js';
+import { gridHtml } from './gridView.js';
+import { askToShare } from './files.js';
+import { normalizeSong } from './song.js';
+import { songSvg, songInfoLine } from './songSheet.js';
 import { registerServiceWorker } from '../pwa.js';
 
 const CURRENT_ID_KEY = 'grooveStudio.currentId';
@@ -204,38 +206,8 @@ function renderSheet() {
   sheet.innerHTML = engine.renderSvg(groove, width);
 }
 
-function visibleLanes() {
-  return LANES.filter((lane) => groove.showToms || !lane.fullKit);
-}
-
 function renderGrid() {
-  const labels = beatLabels(groove);
-  const perMeasure = groove.notesPerMeasure;
-  const lanes = visibleLanes();
-  let html = '';
-  for (let m = 0; m < groove.numberOfMeasures; m++) {
-    html += `<div class="measure" style="--cols:${perMeasure}">`;
-    if (groove.numberOfMeasures > 1) html += `<div class="measure-num">Measure ${m + 1}</div>`;
-    html += '<div class="grid-row counts"><span class="lane-label"></span>';
-    for (let i = 0; i < perMeasure; i++) {
-      html += `<span class="count${labels[i].match(/^\d/) ? ' beat' : ''}" data-col="${m * perMeasure + i}">${labels[i]}</span>`;
-    }
-    html += '</div>';
-    for (const lane of lanes) {
-      html += `<div class="grid-row" data-lane="${lane.id}"><span class="lane-label">${lane.label}</span>`;
-      for (let i = 0; i < perMeasure; i++) {
-        const index = m * perMeasure + i;
-        const cell = cellState(groove, lane, index);
-        const count = labels[i] || '·';
-        html +=
-          `<button type="button" class="cell ${cell.kind}" data-lane="${lane.id}" data-index="${index}" data-col="${index}"` +
-          ` aria-pressed="${cell.kind !== 'off'}" aria-label="${lane.label}, measure ${m + 1}, ${count}">${cell.glyph}</button>`;
-      }
-      html += '</div>';
-    }
-    html += '</div>';
-  }
-  $('grid').innerHTML = html;
+  $('grid').innerHTML = gridHtml(groove);
 }
 
 // ------------------------------------------------------------------- feedback
@@ -406,25 +378,6 @@ function shareUrl(query) {
 
 // ------------------------------------------------------------------ PDF
 
-/** "PDF ready" sheet: its button is a fresh tap, which the share sheet needs. */
-function askToShare(file) {
-  const dialog = $('fileReady');
-  $('fileReadyTitle').textContent = file.name;
-  return new Promise((resolve) => {
-    const share = async () => {
-      dialog.close();
-      try {
-        await navigator.share({ files: [file], title: file.name });
-      } catch {
-        // cancelled
-      }
-    };
-    $('fileReadyShare').onclick = share;
-    dialog.addEventListener('close', () => resolve(), { once: true });
-    dialog.showModal();
-  });
-}
-
 const pdf = createPdfExporter({ engine, toast, askToShare });
 
 /** Export a library record (the open groove or one in My Grooves) as a PDF. */
@@ -433,7 +386,16 @@ async function exportRecordPdf(target) {
   button.disabled = true;
   toast('Making PDF…');
   try {
-    await pdf.exportPdf(parseGroove(target.query), target.name);
+    if (isSong(target)) {
+      const song = normalizeSong(target.song);
+      const svg = songSvg(engine.gu, song, {
+        width: PRINT_NOTATION_WIDTH,
+        perLine: PRINT_MEASURES_PER_LINE,
+      });
+      await pdf.exportSvg(svg, { name: target.name, info: songInfoLine(song) });
+    } else {
+      await pdf.exportPdf(parseGroove(target.query), target.name);
+    }
   } finally {
     button.disabled = false;
     // The export rendered with the engine; put the editor's notation back.
@@ -481,7 +443,7 @@ async function initialRecord() {
   const hashId = new URLSearchParams(location.hash.slice(1)).get('g');
   if (hashId) {
     const saved = await store.get(hashId);
-    if (saved) return saved;
+    if (saved && !isSong(saved)) return saved;
   }
   // A Groove Scribe link opened in the studio: import it as a new groove.
   const linked = grooveQueryFromLink(location.search);
@@ -492,8 +454,8 @@ async function initialRecord() {
   }
   const lastId = localStorage.getItem(CURRENT_ID_KEY);
   const last = lastId && (await store.get(lastId));
-  if (last) return last;
-  const all = await store.list();
+  if (last && !isSong(last)) return last;
+  const all = (await store.list()).filter((r) => !isSong(r));
   if (all.length) return all.sort((a, b) => b.updatedAt - a.updatedAt)[0];
   // First run (or upgrade from the single-groove version).
   const legacy = localStorage.getItem(LEGACY_QUERY_KEY);
@@ -510,6 +472,10 @@ async function start() {
     toast,
     shareUrl,
     exportPdf: exportRecordPdf,
+    openSong: async (song) => {
+      await flushSave();
+      location.href = `song.html#s=${encodeURIComponent(song.id)}`;
+    },
     currentId: () => record && record.id,
     open: (next) => openRecord(next),
     beforeRead: flushSave,
@@ -522,7 +488,9 @@ async function start() {
       clearTimeout(saveTimer);
       saveTimer = 0;
       localStorage.removeItem(UNSAVED_KEY);
-      const rest = (await store.list()).sort((a, b) => b.updatedAt - a.updatedAt);
+      const rest = (await store.list())
+        .filter((r) => !isSong(r))
+        .sort((a, b) => b.updatedAt - a.updatedAt);
       record = null;
       openRecord(rest[0] || (await store.put(createRecord(DEFAULT_GROOVE_QUERY))), { show: false });
     },
@@ -533,7 +501,10 @@ async function start() {
     groove: () => groove,
     save: savePractice,
   });
+  // "#view=library" (e.g. back from the song page) opens My Grooves.
+  const startView = new URLSearchParams(location.hash.slice(1)).get('view');
   openRecord(await initialRecord(), { show: false });
+  if (startView === 'library') showView('library');
   requestAnimationFrame(tick);
   // Ask the browser not to evict the library under storage pressure.
   navigator.storage?.persist?.().catch(() => {});

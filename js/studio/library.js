@@ -7,6 +7,7 @@
 // format has to be kept in sync.
 
 import { parseGroove, grooveToQuery } from './grooveModel.js';
+import { newSong, normalizeSong, summarizeSong } from './song.js';
 
 export const SCHEMA_VERSION = 1;
 const BACKUP_KIND = 'groove-studio-backup';
@@ -21,7 +22,9 @@ export const NEW_GROOVE_QUERY =
  * @property {string} id
  * @property {string} name
  * @property {string|null} folder
- * @property {string} query        Groove Scribe query string, starting with "?".
+ * @property {string} [query]      Groove Scribe query string, starting with "?" (grooves).
+ * @property {'song'} [kind]       Set for songs; grooves have no kind.
+ * @property {import('./song.js').Song} [song]  The song (songs only).
  * @property {number} createdAt    ms since epoch
  * @property {number} updatedAt    ms since epoch
  */
@@ -55,13 +58,42 @@ export function createRecord(query, { name, folder = null, now = Date.now(), id 
   };
 }
 
+export const isSong = (record) => record?.kind === 'song';
+
+/** A new song record (see song.js). */
+export function createSongRecord({
+  name = 'New song',
+  folder = null,
+  now = Date.now(),
+  id = newId(),
+} = {}) {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    id,
+    kind: 'song',
+    name: cleanName(name),
+    folder: cleanFolder(folder),
+    song: newSong(),
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
 /** @returns {GrooveRecord} */
 export function duplicateRecord(record, now = Date.now()) {
-  return createRecord(record.query, { name: `${record.name} (copy)`, folder: record.folder, now });
+  const name = `${record.name} (copy)`;
+  if (isSong(record)) {
+    return {
+      ...createSongRecord({ name, folder: record.folder, now }),
+      song: structuredClone(record.song),
+    };
+  }
+  return createRecord(record.query, { name, folder: record.folder, now });
 }
 
 /** Rename; the title inside the groove link follows, so shared links match. */
 export function renameRecord(record, name, now = Date.now()) {
+  if (isSong(record)) return { ...record, name: cleanName(name), updatedAt: now };
   const gd = parseGroove(record.query);
   gd.title = cleanName(name);
   return { ...record, name: gd.title, query: grooveToQuery(gd), updatedAt: now };
@@ -73,6 +105,7 @@ export function moveRecord(record, folder, now = Date.now()) {
 
 /** Short description for the list: "80 BPM · 2 measures · 4/4". */
 export function summarize(record) {
+  if (isSong(record)) return summarizeSong(record.song);
   const gd = parseGroove(record.query);
   const measures = `${gd.numberOfMeasures} measure${gd.numberOfMeasures === 1 ? '' : 's'}`;
   return `${gd.tempo} BPM · ${measures} · ${gd.numBeats}/${gd.noteValue}`;
@@ -154,23 +187,48 @@ export function parseBackup(text) {
   }
   const records = [];
   for (const g of data.grooves) {
-    if (!g || typeof g.id !== 'string' || !g.id || typeof g.query !== 'string') continue;
-    if (!grooveQueryFromLink(g.query)) continue;
-    const now = Date.now();
-    const record = {
-      schemaVersion: SCHEMA_VERSION,
-      id: g.id,
-      name: cleanName(g.name),
-      folder: cleanFolder(g.folder),
-      query: grooveQueryFromLink(g.query),
-      createdAt: Number.isFinite(g.createdAt) ? g.createdAt : now,
-      updatedAt: Number.isFinite(g.updatedAt) ? g.updatedAt : now,
-    };
-    // Practice settings are validated when used (normalizePractice).
-    if (g.practice && typeof g.practice === 'object') record.practice = g.practice;
-    records.push(record);
+    if (!g || typeof g.id !== 'string' || !g.id) continue;
+    const record = g.kind === 'song' ? restoredSong(g) : restoredGroove(g);
+    if (record) records.push(record);
   }
   return records;
+}
+
+const restoredTimes = (g, now = Date.now()) => ({
+  createdAt: Number.isFinite(g.createdAt) ? g.createdAt : now,
+  updatedAt: Number.isFinite(g.updatedAt) ? g.updatedAt : now,
+});
+
+// A groove from a backup, or null if its link isn't usable.
+function restoredGroove(g) {
+  const query = typeof g.query === 'string' ? grooveQueryFromLink(g.query) : null;
+  if (!query) return null;
+  const record = {
+    schemaVersion: SCHEMA_VERSION,
+    id: g.id,
+    name: cleanName(g.name),
+    folder: cleanFolder(g.folder),
+    query,
+    ...restoredTimes(g),
+  };
+  // Practice settings are validated when used (normalizePractice).
+  if (g.practice && typeof g.practice === 'object') record.practice = g.practice;
+  return record;
+}
+
+// A song from a backup, or null if nothing usable is left of it.
+function restoredSong(g) {
+  const song = normalizeSong(g.song);
+  if (!song) return null;
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    id: g.id,
+    kind: 'song',
+    name: cleanName(g.name),
+    folder: cleanFolder(g.folder),
+    song,
+    ...restoredTimes(g),
+  };
 }
 
 /**

@@ -5,7 +5,7 @@
 // automatic speed-up the tempo climbs in stages, e.g. 60 → 100 BPM in +5 BPM
 // steps, 4 loops at each tempo: 9 stages, 36 loops.
 
-import { TEMPO_MIN, TEMPO_MAX } from './grooveModel.js';
+import { TEMPO_MIN, TEMPO_MAX, sliceMeasures } from './grooveModel.js';
 
 export const STEP_OPTIONS = [2, 5, 10];
 export const LOOP_OPTIONS = [2, 4, 8];
@@ -102,20 +102,10 @@ export function progressAt(settings, loop) {
  * the metronome click as chosen. The original is not modified.
  */
 export function practiceGroove(gd, settings, bpm) {
-  const per = gd.notesPerMeasure;
-  const start = (settings.fromMeasure - 1) * per;
-  const end = settings.toMeasure * per;
-  const slice = (array) => array.slice(start, end);
   return {
-    ...gd,
+    ...sliceMeasures(gd, settings.fromMeasure - 1, settings.toMeasure - settings.fromMeasure + 1),
     tempo: bpm,
-    numberOfMeasures: settings.toMeasure - settings.fromMeasure + 1,
     metronomeFrequency: settings.metronome ? 4 : 0,
-    hh_array: slice(gd.hh_array),
-    snare_array: slice(gd.snare_array),
-    kick_array: slice(gd.kick_array),
-    sticking_array: slice(gd.sticking_array),
-    toms_array: gd.toms_array.map(slice),
   };
 }
 
