@@ -240,26 +240,32 @@ describe('songs: the sheet', () => {
     return music;
   };
 
-  it('puts each part on its own lines with repeat signs, ×N and names', () => {
+  it('puts each part on its own lines; ×3 and ×4 say "Play Nx" on the first bar, no repeat signs', () => {
     const song = sampleSong();
-    setPartRepeat(song, 1, 4);
-    const abc = abcFor(song, 4);
-    const hands = voiceLines(abc, 'Hands');
-    expect(hands).toHaveLength(2); // Intro, Verse (4 bars on one line)
-    expect(hands[0].endsWith('|')).toBe(true);
-    expect(hands[0].startsWith('|:')).toBe(false);
-    expect(hands[1].startsWith('|:')).toBe(true);
-    expect(hands[1].endsWith(':|')).toBe(true);
-    expect(hands[1].split('|').filter((m) => m && m !== ':' && m !== ':')).toHaveLength(4);
-    const stickings = voiceLines(abc, 'Stickings');
-    expect(stickings[0]).toContain('"^Intro"');
-    expect(stickings[1]).toContain('"^Verse"');
-    expect(stickings[1]).toContain('"^×4"');
+    for (const times of [3, 4]) {
+      setPartRepeat(song, 1, times);
+      const abc = abcFor(song, 4);
+      const hands = voiceLines(abc, 'Hands');
+      expect(hands).toHaveLength(2); // Intro, Verse (4 bars on one line)
+      expect(hands[0].endsWith('|')).toBe(true);
+      expect(hands.join('')).not.toContain(':');
+      expect(hands[1].endsWith('||')).toBe(true);
+      expect(hands[1].split('|').filter(Boolean)).toHaveLength(4);
+      const stickings = voiceLines(abc, 'Stickings');
+      expect(stickings[0]).toContain('"^Intro"');
+      const firstBar = stickings[1].split('|')[0];
+      expect(firstBar).toContain('"^Verse"');
+      expect(firstBar).toContain(`"^Play ${times}x"`);
+      expect(stickings[1].match(/Play/g)).toHaveLength(1);
+    }
   });
 
   it('writes ×2 as repeat signs alone, and a single part with a final barline', () => {
     const song = sampleSong();
     setPartRepeat(song, 1, 2);
+    const hands2 = voiceLines(abcFor(song, 4), 'Hands');
+    expect(hands2[1].startsWith('|:')).toBe(true);
+    expect(hands2[1].endsWith(':|')).toBe(true);
     const stickings = voiceLines(abcFor(song, 4), 'Stickings');
     expect(stickings[1]).not.toContain('×');
     setPartRepeat(song, 1, 1);
@@ -270,6 +276,7 @@ describe('songs: the sheet', () => {
 
   it('wraps long parts at perLine, repeat signs only at the part’s ends', () => {
     const song = sampleSong();
+    setPartRepeat(song, 1, 2);
     const hands = voiceLines(abcFor(song, 2), 'Hands');
     expect(hands).toHaveLength(3); // Intro; Verse bars 3–4; Verse bars 5–6
     expect(hands[1].startsWith('|:')).toBe(true);

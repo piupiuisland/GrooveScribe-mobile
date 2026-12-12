@@ -354,23 +354,20 @@ function annotateFirst(body, text) {
   return tokens.join(' ');
 }
 
-function annotateLast(body, text) {
-  const tokens = body.split(' ');
-  tokens[tokens.length - 1] = annotate(tokens.at(-1), text);
-  return tokens.join(' ');
-}
-
-// One voice's lines for one part: `perLine` measures to a line, repeat
-// barlines around the part, name and "×N" in the first voice (drawn above).
+// One voice's lines for one part: `perLine` measures to a line. Played twice:
+// repeat barlines around the part. Three times or more: "Play Nx" above the
+// first bar and a double barline at the end, no repeat signs. The name and
+// "Play Nx" are written in the first voice (drawn above).
 function partLines(bodies, part, { labels, perLine, lastPart }) {
   const measures = bodies.slice();
   const last = measures.length - 1;
+  const repeatSigns = part.repeat === 2;
+  if (labels && part.repeat >= 3) measures[0] = annotateFirst(measures[0], `Play ${part.repeat}x`);
   if (labels && part.label) measures[0] = annotateFirst(measures[0], part.label);
-  if (labels && part.repeat >= 3) measures[last] = annotateLast(measures[last], `×${part.repeat}`);
-  if (part.repeat > 1) measures[0] = `|:${measures[0]}`;
+  if (repeatSigns) measures[0] = `|:${measures[0]}`;
   let end = '|';
-  if (part.repeat > 1) end = ':|';
-  else if (lastPart) end = '||';
+  if (repeatSigns) end = ':|';
+  else if (lastPart || part.repeat >= 3) end = '||';
   const lines = [];
   for (let start = 0; start <= last; start += perLine) {
     const chunk = measures.slice(start, start + perLine);
@@ -383,7 +380,7 @@ function partLines(bodies, part, { labels, perLine, lastPart }) {
 /**
  * Turn the ABC of writtenGroove (rendered one measure per line) into the
  * song's sheet: each part on new lines of `perLine` measures, with repeat
- * barlines, "×N" for 3+ times and part names. Returns the ABC unchanged if
+ * barlines for ×2, "Play Nx" for 3+ times and part names. Returns the ABC unchanged if
  * its shape is unexpected.
  */
 export function songAbc(abc, song, { perLine = 4 } = {}) {
