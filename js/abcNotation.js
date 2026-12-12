@@ -865,9 +865,11 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth, options =
     myGrooveData.noteValue,
     renderWidth
   );
-  // A short last line keeps its natural width instead of being spread out.
+  // A short last line keeps its natural width instead of being spread out:
+  // abc2svg then stretches it only when it is already 75% full (its default;
+  // it rejects 0).
   if (options.stretchLast === false) {
-    fullABC = fullABC.replace('%%stretchlast 1\n', '%%stretchlast 0\n');
+    fullABC = fullABC.replace('%%stretchlast 1\n', '%%stretchlast 0.25\n');
   }
 
   fullABC += gu.create_ABC_from_snare_HH_kick_arrays(

@@ -335,7 +335,7 @@ describe('GrooveUtils ABC notation generation', () => {
       it('stretchLast: false keeps a short last line at its natural width', () => {
         const gd = gu.getGrooveDataFromUrlString(FOUR_BARS);
         const abc = gu.createABCFromGrooveData(gd, 900, { stretchLast: false });
-        expect(abc).toContain('%%stretchlast 0\n');
+        expect(abc).toContain('%%stretchlast 0.25\n');
         expect(abc).not.toContain('%%stretchlast 1\n');
       });
 

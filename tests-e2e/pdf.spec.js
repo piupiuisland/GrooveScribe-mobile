@@ -103,3 +103,16 @@ test.describe('with a share sheet (iPhone)', () => {
     await expect.poll(() => page.evaluate(() => window.shared.length)).toBe(1);
   });
 });
+
+test('the PDF layout renders without notation errors', async ({ page }) => {
+  await open(page, TOM_FILL);
+  const errors = await page.evaluate(() => {
+    const { gu } = window.grooveStudio.engine;
+    const abc = gu.createABCFromGrooveData(window.grooveStudio.groove, 560, {
+      measuresPerLine: 2,
+      stretchLast: false,
+    });
+    return gu.renderABCtoSVG(abc).error_html;
+  });
+  expect(errors).toBe('');
+});
