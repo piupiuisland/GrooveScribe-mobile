@@ -18,6 +18,8 @@ import {
   concatGrooves,
   setDivision,
   setTimeSignature,
+  setTempo,
+  isCompoundMeter,
   TEMPO_MIN,
   TEMPO_MAX,
 } from './grooveModel.js';
@@ -99,7 +101,7 @@ export function newSong({ numBeats = 4, noteValue = 4, division = 8, tempo = 80 
 /** A block's notes as a GrooveData at the song's tempo. */
 export function blockGroove(song, block) {
   const gd = parseGroove(block.query);
-  gd.tempo = song.tempo;
+  setTempo(gd, song.tempo); // song.tempo counts beats (dotted quarters in 6/8)
   gd.title = '';
   gd.metronomeFrequency = song.metronome ? 4 : 0;
   return gd;
@@ -269,7 +271,12 @@ export function songLength(song) {
 /** "Song · 90 BPM · 4/4 · 24 measures" (as played). */
 export function summarizeSong(song) {
   const { played } = songLength(song);
-  return `Song · ${song.tempo} BPM · ${song.numBeats}/${song.noteValue} · ${played} measure${played === 1 ? '' : 's'}`;
+  return `Song · ${songBpmText(song)} · ${song.numBeats}/${song.noteValue} · ${played} measure${played === 1 ? '' : 's'}`;
+}
+
+/** "90 BPM", or "60 BPM (♩.)" when the song counts dotted quarters. */
+export function songBpmText(song) {
+  return `${song.tempo} BPM${isCompoundMeter(song.numBeats, song.noteValue) ? ' (♩.)' : ''}`;
 }
 
 /** First measure (0-based, on the sheet) of block `b` in part `p`. */

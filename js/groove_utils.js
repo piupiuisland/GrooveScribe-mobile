@@ -1012,8 +1012,8 @@ function GrooveUtils() {
     root.midiEventCallbacks.noteHasChangedSinceLastDataLoad = false;
   };
 
-  root.MIDI_build_midi_url_count_in_track = function (timeSigTop, timeSigBottom) {
-    return _MIDI_build_midi_url_count_in_track(root, timeSigTop, timeSigBottom);
+  root.MIDI_build_midi_url_count_in_track = function (timeSigTop, timeSigBottom, beatQuarters) {
+    return _MIDI_build_midi_url_count_in_track(root, timeSigTop, timeSigBottom, beatQuarters);
   };
 
   /*
@@ -1038,7 +1038,8 @@ function GrooveUtils() {
     num_notes_for_swing,
     swing_percentage,
     timeSigTop,
-    timeSigBottom
+    timeSigBottom,
+    beatQuarters
   ) {
     return _MIDI_from_HH_Snare_Kick_Arrays(
       root,
@@ -1053,7 +1054,8 @@ function GrooveUtils() {
       num_notes_for_swing,
       swing_percentage,
       timeSigTop,
-      timeSigBottom
+      timeSigBottom,
+      beatQuarters
     );
   };
 

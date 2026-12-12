@@ -148,6 +148,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
+    --cell-min: 0px; /* two measures fit side by side, even at 1/32 */
   }
 
   .song-grid .measure:only-child {

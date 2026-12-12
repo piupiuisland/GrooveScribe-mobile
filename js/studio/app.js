@@ -18,6 +18,9 @@ import {
   toggleCell,
   clearGroove,
   setTempo,
+  grooveBpm,
+  beatQuarters,
+  DIVISIONS,
   setFullKit,
   hasTomNotes,
   setDivision,
@@ -181,7 +184,7 @@ function renderMeta() {
     .map((s) => `<option value="${s}"${s === sig ? ' selected' : ''}>${s} time</option>`)
     .join('');
 
-  const divisions = [8, 16];
+  const divisions = [...DIVISIONS];
   if (!divisions.includes(groove.timeDivision)) divisions.push(groove.timeDivision);
   $('divisionChips').innerHTML = divisions
     .map(
@@ -192,10 +195,12 @@ function renderMeta() {
 }
 
 function renderTempo() {
-  $('tempoValue').textContent = String(groove.tempo);
-  $('tempoSlider').value = String(groove.tempo);
-  $('tempoDown').disabled = groove.tempo <= TEMPO_MIN;
-  $('tempoUp').disabled = groove.tempo >= TEMPO_MAX;
+  const bpm = grooveBpm(groove);
+  $('tempoValue').textContent = String(bpm);
+  $('tempoUnit').textContent = beatQuarters(groove) === 1 ? '' : ' (♩.)';
+  $('tempoSlider').value = String(bpm);
+  $('tempoDown').disabled = bpm <= TEMPO_MIN;
+  $('tempoUp').disabled = bpm >= TEMPO_MAX;
 }
 
 function renderSheet() {
@@ -288,11 +293,11 @@ function wire() {
     renderTempo();
   };
   $('tempoDown').addEventListener('click', () => {
-    tempoTo(groove.tempo - 1);
+    tempoTo(grooveBpm(groove) - 1);
     persist();
   });
   $('tempoUp').addEventListener('click', () => {
-    tempoTo(groove.tempo + 1);
+    tempoTo(grooveBpm(groove) + 1);
     persist();
   });
   $('tempoSlider').addEventListener('input', (event) => tempoTo(event.target.value));

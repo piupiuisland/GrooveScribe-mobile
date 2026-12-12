@@ -121,7 +121,49 @@ export const DEFAULT_GROOVE_QUERY =
 export const TEMPO_MIN = 30;
 export const TEMPO_MAX = 240;
 
-export const TIME_SIGNATURES = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'];
+export const TIME_SIGNATURES = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '9/8', '12/8'];
+
+/** Grid choices: 1/8, 1/16, 1/32 notes. */
+export const DIVISIONS = [8, 16, 32];
+
+// ------------------------------------------------------------ beats & tempo
+//
+// Compound meters (6/8, 9/8, 12/8) are felt in dotted quarters: 6/8 has 2
+// beats, 12/8 has 4. The studio counts, clicks and shows BPM in those beats.
+// The Groove Scribe URL keeps BPM in quarter notes (what its engine plays),
+// so links play the same in both editors: ♩. = 60 is stored as Tempo=90.
+
+export function isCompoundMeter(top, bottom) {
+  return bottom === 8 && top % 3 === 0 && top > 3;
+}
+
+/** Quarter notes per counted beat: 1.5 in a compound meter, else 1. */
+export function beatQuarters(gd) {
+  return isCompoundMeter(gd.numBeats, gd.noteValue) ? 1.5 : 1;
+}
+
+/** Counted beats per measure: 2 in 6/8, 3 in 9/8, 4 in 12/8, else the top number. */
+export function mainBeats(gd) {
+  return isCompoundMeter(gd.numBeats, gd.noteValue) ? gd.numBeats / 3 : gd.numBeats;
+}
+
+/** The tempo as the user sees it: beats (dotted quarters in 6/8) per minute. */
+export function grooveBpm(gd) {
+  return Math.round(gd.tempo / beatQuarters(gd));
+}
+
+/** Tempo text for summaries: "90 BPM", or "60 BPM (♩.)" in a compound meter. */
+export function bpmText(gd) {
+  return `${grooveBpm(gd)} BPM${beatQuarters(gd) === 1 ? '' : ' (♩.)'}`;
+}
+
+/**
+ * The groove as the engine should play it: the click on the counted beats
+ * (dotted quarters in a compound meter). The original is not modified.
+ */
+export function playable(gd) {
+  return beatQuarters(gd) === 1 ? gd : { ...gd, metronomeBeatQuarters: beatQuarters(gd) };
+}
 
 // Every note lane in a GrooveData, including the ones the studio does not show
 // (mid toms, stickings), so whole-groove operations keep the lanes aligned.
@@ -234,11 +276,13 @@ export function clearGroove(gd) {
   gd.showToms = false;
 }
 
+/** Set the tempo in counted beats per minute (see grooveBpm); returns it. */
 export function setTempo(gd, bpm) {
   const n = Math.round(Number(bpm));
-  if (Number.isNaN(n)) return gd.tempo;
-  gd.tempo = Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, n));
-  return gd.tempo;
+  if (Number.isNaN(n)) return grooveBpm(gd);
+  const value = Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, n));
+  gd.tempo = Math.round(value * beatQuarters(gd));
+  return value;
 }
 
 /** Notes on the tom or crash lanes, which keep the full kit shown. */
@@ -315,9 +359,11 @@ export function setTimeSignature(gd, top, bottom, { force = false } = {}) {
     );
     if (wouldDrop) return { ok: false, reason: 'would-drop-notes' };
   }
+  const bpm = grooveBpm(gd);
   reshape(gd, newPer, (i) => (i < oldPer ? i : null));
   gd.numBeats = top;
   gd.noteValue = bottom;
+  setTempo(gd, bpm); // the BPM on screen stays (it may now count dotted quarters)
   return { ok: true };
 }
 
@@ -344,15 +390,18 @@ export function removeMeasure(gd, { force = false } = {}) {
 
 /** Counting labels for one measure: 1 & 2 &, 1 e & a, 1 trip let, … */
 export function beatLabels(gd) {
-  const perBeat = gd.notesPerMeasure / gd.numBeats;
+  const perBeat = gd.notesPerMeasure / mainBeats(gd);
   const names =
-    {
-      1: [''],
-      2: ['', '&'],
-      3: ['', 'trip', 'let'],
-      4: ['', 'e', '&', 'a'],
-      6: ['', 'ta', 'ta', '&', 'ta', 'ta'],
-    }[perBeat] || null;
+    (isCompoundMeter(gd.numBeats, gd.noteValue)
+      ? { 3: ['', 'la', 'li'], 6: ['', 'ta', 'la', 'ta', 'li', 'ta'] }
+      : {
+          1: [''],
+          2: ['', '&'],
+          3: ['', 'trip', 'let'],
+          4: ['', 'e', '&', 'a'],
+          6: ['', 'ta', 'ta', '&', 'ta', 'ta'],
+          8: ['', '·', 'e', '·', '&', '·', 'a', '·'],
+        })[perBeat] || null;
   const labels = [];
   for (let i = 0; i < gd.notesPerMeasure; i++) {
     const beat = Math.floor(i / perBeat) + 1;

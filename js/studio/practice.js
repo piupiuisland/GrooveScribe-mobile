@@ -5,7 +5,7 @@
 // automatic speed-up the tempo climbs in stages, e.g. 60 → 100 BPM in +5 BPM
 // steps, 4 loops at each tempo: 9 stages, 36 loops.
 
-import { TEMPO_MIN, TEMPO_MAX, sliceMeasures } from './grooveModel.js';
+import { TEMPO_MIN, TEMPO_MAX, sliceMeasures, grooveBpm, setTempo } from './grooveModel.js';
 
 export const STEP_OPTIONS = [2, 5, 10];
 export const LOOP_OPTIONS = [2, 4, 8];
@@ -37,8 +37,9 @@ export function normalizePractice(stored, gd) {
   const s = stored && typeof stored === 'object' ? stored : {};
   const num = (v, fallback) => (Number.isFinite(v) ? v : fallback);
   const measures = gd.numberOfMeasures;
-  const bpm = clampTempo(num(s.bpm, gd.tempo));
-  const targetBpm = clampTempo(num(s.targetBpm, gd.tempo));
+  // All tempos here count the groove's beats (dotted quarters in 6/8).
+  const bpm = clampTempo(num(s.bpm, grooveBpm(gd)));
+  const targetBpm = clampTempo(num(s.targetBpm, grooveBpm(gd)));
   const startBpm = Math.min(targetBpm, clampTempo(num(s.startBpm, targetBpm - 20)));
   let fromMeasure = Math.round(num(s.fromMeasure, 1));
   let toMeasure = Math.round(num(s.toMeasure, measures));
@@ -102,11 +103,12 @@ export function progressAt(settings, loop) {
  * the metronome click as chosen. The original is not modified.
  */
 export function practiceGroove(gd, settings, bpm) {
-  return {
+  const copy = {
     ...sliceMeasures(gd, settings.fromMeasure - 1, settings.toMeasure - settings.fromMeasure + 1),
-    tempo: bpm,
     metronomeFrequency: settings.metronome ? 4 : 0,
   };
+  setTempo(copy, bpm);
+  return copy;
 }
 
 /**

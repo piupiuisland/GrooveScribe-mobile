@@ -118,6 +118,32 @@ test('imports a Groove Scribe link with articulations and toms', async ({ page }
   expect(params(page).get('S')).toBe('|----O--g----O---|');
 });
 
+test('6/8 counts in dotted quarters: BPM, counts, practice pads', async ({ page }) => {
+  const errors = await open(page, '?TimeSig=6/8&Div=8&Tempo=90&Measures=1&H=|xxxxxx|&K=|o-----|');
+  await expect(page.locator('#tempoOut')).toHaveText('60 BPM (♩.)');
+  await expect(page.locator('.measure .count')).toHaveText(['1', 'la', 'li', '2', 'la', 'li']);
+  await page.locator('#tempoUp').tap();
+  await expect(page.locator('#tempoValue')).toHaveText('61');
+  expect(params(page).get('Tempo')).toBe('92'); // links keep quarter notes
+  await page.locator('.tabbar [data-nav="practice"]').tap();
+  await expect(page.locator('#beatPads .pad')).toHaveText(['1', '2']);
+  expect(errors).toEqual([]);
+});
+
+test('1/32 grid: steps per measure, and it scrolls sideways on a phone', async ({ page }) => {
+  await open(page);
+  await page.locator('#divisionChips .chip[data-div="32"]').tap();
+  expect(params(page).get('Div')).toBe('32');
+  await expect(page.locator('.measure .count')).toHaveCount(32);
+  await expect(cell(page, 'hh', 4)).toHaveClass(/\bon\b/); // 8th-note hi-hats kept
+  const { page: pageWidth, grid } = await page.evaluate(() => ({
+    page: document.documentElement.scrollWidth,
+    grid: document.getElementById('grid').scrollWidth,
+  }));
+  expect(pageWidth).toBeLessThanOrEqual(page.viewportSize().width);
+  expect(grid).toBeGreaterThan(page.viewportSize().width - 60);
+});
+
 test('plays, follows the playhead on the grid, and stops', async ({ page }) => {
   await open(page);
   await expect(page.locator('#playBtn')).toBeEnabled({ timeout: 15000 });

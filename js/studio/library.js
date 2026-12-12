@@ -6,7 +6,7 @@
 // classic editor read, and doubles as the share link, so no second groove
 // format has to be kept in sync.
 
-import { parseGroove, grooveToQuery } from './grooveModel.js';
+import { parseGroove, grooveToQuery, bpmText } from './grooveModel.js';
 import { newSong, normalizeSong, summarizeSong } from './song.js';
 
 export const SCHEMA_VERSION = 1;
@@ -108,7 +108,7 @@ export function summarize(record) {
   if (isSong(record)) return summarizeSong(record.song);
   const gd = parseGroove(record.query);
   const measures = `${gd.numberOfMeasures} measure${gd.numberOfMeasures === 1 ? '' : 's'}`;
-  return `${gd.tempo} BPM · ${measures} · ${gd.numBeats}/${gd.noteValue}`;
+  return `${bpmText(gd)} · ${measures} · ${gd.numBeats}/${gd.noteValue}`;
 }
 
 export const ALL = '\u0000all';

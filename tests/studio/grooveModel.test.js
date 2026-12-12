@@ -1,5 +1,10 @@
 import {
   LANES,
+  isCompoundMeter,
+  mainBeats,
+  grooveBpm,
+  bpmText,
+  playable,
   SONG_LANES,
   laneHasNotes,
   sliceMeasures,
@@ -166,6 +171,50 @@ describe('groove model: lanes', () => {
   });
 });
 
+describe('groove model: compound meters count dotted quarters', () => {
+  const sixEight = () =>
+    parseGroove('?TimeSig=6/8&Div=8&Tempo=90&Measures=1&H=|xxxxxx|&S=|---o--|&K=|o-----|');
+
+  it('6/8, 9/8, 12/8 are compound; 7/8 and 3/4 are not', () => {
+    expect(isCompoundMeter(6, 8) && isCompoundMeter(9, 8) && isCompoundMeter(12, 8)).toBe(true);
+    expect(isCompoundMeter(7, 8) || isCompoundMeter(3, 4) || isCompoundMeter(3, 8)).toBe(false);
+    expect(mainBeats(sixEight())).toBe(2);
+  });
+
+  it('shows BPM in dotted quarters but keeps quarter notes in the link', () => {
+    const gd = sixEight();
+    expect(grooveBpm(gd)).toBe(60); // Tempo=90 quarters = 60 dotted quarters
+    expect(bpmText(gd)).toBe('60 BPM (♩.)');
+    expect(setTempo(gd, 61)).toBe(61);
+    expect(grooveBpm(gd)).toBe(61);
+    expect(tab(grooveToQuery(gd), 'Tempo')).toBe('92'); // 91.5 rounded; shows as 61
+    expect(grooveBpm(parseGroove(DEFAULT_GROOVE_QUERY))).toBe(80);
+  });
+
+  it('keeps the BPM on screen when switching between simple and compound meters', () => {
+    const gd = parseGroove(DEFAULT_GROOVE_QUERY); // 80 BPM in 4/4
+    setTimeSignature(gd, 6, 8, { force: true });
+    expect(grooveBpm(gd)).toBe(80);
+    expect(gd.tempo).toBe(120);
+    setTimeSignature(gd, 4, 4);
+    expect(gd.tempo).toBe(80);
+  });
+
+  it('asks the engine for a dotted-quarter click only in compound meters', () => {
+    expect(playable(sixEight()).metronomeBeatQuarters).toBe(1.5);
+    const simple = parseGroove(DEFAULT_GROOVE_QUERY);
+    expect(playable(simple)).toBe(simple);
+  });
+
+  it('counts 12/8 in four and 9/8 in three', () => {
+    const gd = sixEight();
+    setTimeSignature(gd, 12, 8);
+    expect(beatLabels(gd).filter((l) => /^\d/.test(l))).toEqual(['1', '2', '3', '4']);
+    setTimeSignature(gd, 9, 8, { force: true });
+    expect(beatLabels(gd)).toEqual(['1', 'la', 'li', '2', 'la', 'li', '3', 'la', 'li']);
+  });
+});
+
 describe('groove model: tempo', () => {
   it('clamps and rounds', () => {
     const gd = parseGroove(DEFAULT_GROOVE_QUERY);
@@ -227,11 +276,28 @@ describe('groove model: time signature and measures', () => {
     expect(tab(grooveToQuery(gd), 'S')).toBe('|--o---|');
   });
 
-  it('6/8 with 8th-note slots has 6 per measure, counted 1-6', () => {
+  it('6/8 with 8th-note slots has 6 per measure, counted in two: 1 la li 2 la li', () => {
     const gd = parseGroove(DEFAULT_GROOVE_QUERY);
     setTimeSignature(gd, 6, 8, { force: true });
     expect(gd.notesPerMeasure).toBe(6);
-    expect(beatLabels(gd)).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(beatLabels(gd)).toEqual(['1', 'la', 'li', '2', 'la', 'li']);
+  });
+
+  it('steps per measure = top × grid ÷ bottom, for every meter and grid', () => {
+    const steps = (sig, division) => {
+      const gd = parseGroove(DEFAULT_GROOVE_QUERY);
+      const [top, bottom] = sig.split('/').map(Number);
+      setTimeSignature(gd, top, bottom, { force: true });
+      expect(setDivision(gd, division)).toEqual({ ok: true });
+      return gd.notesPerMeasure;
+    };
+    expect([8, 16, 32].map((d) => steps('2/4', d))).toEqual([4, 8, 16]);
+    expect([8, 16, 32].map((d) => steps('3/4', d))).toEqual([6, 12, 24]);
+    expect([8, 16, 32].map((d) => steps('4/4', d))).toEqual([8, 16, 32]);
+    expect([8, 16, 32].map((d) => steps('6/8', d))).toEqual([6, 12, 24]);
+    expect([8, 16, 32].map((d) => steps('7/8', d))).toEqual([7, 14, 28]);
+    expect([8, 16, 32].map((d) => steps('9/8', d))).toEqual([9, 18, 36]);
+    expect([8, 16, 32].map((d) => steps('12/8', d))).toEqual([12, 24, 48]);
   });
 
   it('adds an empty measure and removes it again', () => {

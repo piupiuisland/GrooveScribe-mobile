@@ -415,4 +415,36 @@ describe('GrooveUtils MIDI generation', () => {
       expect(notes.has(57) || notes.has(55)).toBe(false);
     });
   });
+
+  describe('dotted-quarter click (compound meters)', () => {
+    // metronome note-ons (76 = the one, 77 = other beats) in a data: URL
+    function clicks(url) {
+      const bytes = atob(url.slice(url.indexOf(',') + 1));
+      let n = 0;
+      for (let i = 0; i + 1 < bytes.length; i++) {
+        const c = bytes.charCodeAt(i);
+        const note = bytes.charCodeAt(i + 1);
+        if (c === 0x99 && (note === 76 || note === 77)) {
+          if (bytes.charCodeAt(i + 2) > 0) n++;
+        }
+      }
+      return n;
+    }
+    const SIX_EIGHT = '?TimeSig=6/8&Div=8&Tempo=90&Measures=1&H=|xxxxxx|&K=|o-----|';
+
+    it('clicks on every quarter by default, and on dotted quarters when asked', () => {
+      const gd = grooveFromUrl(SIX_EIGHT);
+      gd.metronomeFrequency = 4;
+      const quarters = clicks(gu.create_MIDIURLFromGrooveData(gd, 0));
+      gd.metronomeBeatQuarters = 1.5;
+      const dotted = clicks(gu.create_MIDIURLFromGrooveData(gd, 0));
+      expect([quarters, dotted]).toEqual([3, 2]);
+    });
+
+    it('counts in 6/8 with 6 eighth-note clicks, or 2 dotted-quarter clicks', () => {
+      expect(clicks(gu.MIDI_build_midi_url_count_in_track(6, 8))).toBe(6);
+      expect(clicks(gu.MIDI_build_midi_url_count_in_track(6, 8, 1.5))).toBe(2);
+      expect(clicks(gu.MIDI_build_midi_url_count_in_track(12, 8, 1.5))).toBe(4);
+    });
+  });
 });

@@ -1,7 +1,7 @@
 // A song's sheet music: the engine renders the song with every part written
 // once, then song.js adds the part lines, repeat barlines, "×N" and names.
 
-import { writtenGroove, songAbc, songLength } from './song.js';
+import { writtenGroove, songAbc, songLength, songBpmText } from './song.js';
 import { divisionLabel } from './grooveModel.js';
 
 /**
@@ -27,7 +27,7 @@ export function songInfoLine(song) {
   const { written, played } = songLength(song);
   const repeats = played === written ? '' : ` (${played} with repeats)`;
   return (
-    `${song.tempo} BPM · ${song.numBeats}/${song.noteValue} · ` +
+    `${songBpmText(song)} · ${song.numBeats}/${song.noteValue} · ` +
     `${divisionLabel(song.division)} notes · ${written} measure${written === 1 ? '' : 's'}${repeats}`
   );
 }

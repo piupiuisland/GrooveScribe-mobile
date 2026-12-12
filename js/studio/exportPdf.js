@@ -7,7 +7,7 @@
 // becomes one JPEG page (pdf.js).
 
 import { A4, imagePdf, pdfFileName } from './pdf.js';
-import { divisionLabel } from './grooveModel.js';
+import { divisionLabel, bpmText } from './grooveModel.js';
 import { shareOrDownload } from './files.js';
 
 const DPI = 200;
@@ -25,7 +25,7 @@ const FONT = '-apple-system, "Helvetica Neue", "PingFang SC", "Hiragino Sans", A
 /** "80 BPM · 4/4 · 1/8 notes · 2 measures" */
 export function grooveInfoLine(gd) {
   const measures = `${gd.numberOfMeasures} measure${gd.numberOfMeasures === 1 ? '' : 's'}`;
-  return `${gd.tempo} BPM · ${gd.numBeats}/${gd.noteValue} · ${divisionLabel(gd.timeDivision)} notes · ${measures}`;
+  return `${bpmText(gd)} · ${gd.numBeats}/${gd.noteValue} · ${divisionLabel(gd.timeDivision)} notes · ${measures}`;
 }
 
 /** abc2svg returns one <svg> per line of music: load each as an image. */
