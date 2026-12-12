@@ -17,7 +17,7 @@ import {
   beatAt,
   progressionChartSvg,
 } from './practice.js';
-import { setTempo } from './grooveModel.js';
+import { setTempo, TEMPO_MIN, TEMPO_MAX } from './grooveModel.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -82,9 +82,9 @@ export function createPracticeView(deps) {
     $('practiceTempoValue').textContent = String(s.bpm);
     $('practiceTempoSlider').value = String(s.bpm);
     $('startBpm').value = String(s.startBpm);
-    $('startBpmValue').textContent = String(s.startBpm);
+    $('startBpmValue').value = String(s.startBpm);
     $('targetBpm').value = String(s.targetBpm);
-    $('targetBpmValue').textContent = String(s.targetBpm);
+    $('targetBpmValue').value = String(s.targetBpm);
     chips('stepChips', STEP_OPTIONS, s.step, (o) => `${o} BPM`);
     chips('loopChips', LOOP_OPTIONS, s.loopsPerStage, String);
     chips('countInChips', COUNT_IN_OPTIONS, s.countIn, countInLabel);
@@ -259,20 +259,37 @@ export function createPracticeView(deps) {
     $('practiceTempoValue').textContent = e.target.value;
   });
 
-  // Start can't pass the target; moving the target below the start pulls it down.
-  $('startBpm').addEventListener('input', (e) => {
-    $('startBpmValue').textContent = e.target.value;
-  });
-  $('startBpm').addEventListener('change', (e) => {
-    const startBpm = Number(e.target.value);
-    update({ startBpm, targetBpm: Math.max(startBpm, settings.targetBpm) });
-  });
-  $('targetBpm').addEventListener('input', (e) => {
-    $('targetBpmValue').textContent = e.target.value;
-  });
-  $('targetBpm').addEventListener('change', (e) => {
-    const targetBpm = Number(e.target.value);
-    update({ targetBpm, startBpm: Math.min(targetBpm, settings.startBpm) });
+  // Start/target BPM: type a number, nudge with −/+, or drag the slider.
+  // Start can't pass the target: moving one past the other moves both.
+  function setBpm(key, value) {
+    if (!Number.isFinite(value)) {
+      renderSettings(); // not a number: show the current value again
+      return;
+    }
+    const bpm = Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, Math.round(value)));
+    if (key === 'startBpm') update({ startBpm: bpm, targetBpm: Math.max(bpm, settings.targetBpm) });
+    else update({ targetBpm: bpm, startBpm: Math.min(bpm, settings.startBpm) });
+  }
+  for (const key of ['startBpm', 'targetBpm']) {
+    const slider = $(key);
+    const number = $(`${key}Value`);
+    slider.addEventListener('input', () => {
+      number.value = slider.value;
+    });
+    slider.addEventListener('change', () => setBpm(key, Number(slider.value)));
+    number.addEventListener('change', () => {
+      setBpm(key, number.value === '' ? NaN : Number(number.value));
+    });
+    number.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') number.blur();
+    });
+    number.addEventListener('focus', () => number.select());
+  }
+  $('progression').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-bpm-step]');
+    if (!button) return;
+    const key = button.dataset.bpmStep;
+    setBpm(key, settings[key] + Number(button.dataset.delta));
   });
 
   const onChip = (id, key) =>

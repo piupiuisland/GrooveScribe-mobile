@@ -153,10 +153,28 @@
             </div>
 
             <div id="progression" hidden>
-              <label class="setting-label" for="startBpm">Starting BPM <strong id="startBpmValue"></strong></label>
-              <input type="range" id="startBpm" class="slider" min="30" max="240">
-              <label class="setting-label" for="targetBpm">Target BPM <strong id="targetBpmValue"></strong></label>
-              <input type="range" id="targetBpm" class="slider" min="30" max="240">
+              <div class="bpm-field">
+                <div class="row">
+                  <label class="setting-label" for="startBpmValue">Starting BPM</label>
+                  <div class="bpm-input">
+                    <button type="button" class="round-btn" data-bpm-step="startBpm" data-delta="-1" aria-label="Starting BPM slower">−</button>
+                    <input type="number" id="startBpmValue" class="bpm-number" inputmode="numeric" min="30" max="240" step="1" enterkeyhint="done">
+                    <button type="button" class="round-btn" data-bpm-step="startBpm" data-delta="1" aria-label="Starting BPM faster">+</button>
+                  </div>
+                </div>
+                <input type="range" id="startBpm" class="slider" min="30" max="240" step="1" aria-label="Starting BPM">
+              </div>
+              <div class="bpm-field">
+                <div class="row">
+                  <label class="setting-label" for="targetBpmValue">Target BPM</label>
+                  <div class="bpm-input">
+                    <button type="button" class="round-btn" data-bpm-step="targetBpm" data-delta="-1" aria-label="Target BPM slower">−</button>
+                    <input type="number" id="targetBpmValue" class="bpm-number" inputmode="numeric" min="30" max="240" step="1" enterkeyhint="done">
+                    <button type="button" class="round-btn" data-bpm-step="targetBpm" data-delta="1" aria-label="Target BPM faster">+</button>
+                  </div>
+                </div>
+                <input type="range" id="targetBpm" class="slider" min="30" max="240" step="1" aria-label="Target BPM">
+              </div>
               <div class="row setting-row">
                 <span class="setting-label">Increase by</span>
                 <div class="chips" id="stepChips" role="group" aria-label="Increase by"></div>

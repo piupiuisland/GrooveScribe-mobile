@@ -16,7 +16,7 @@
 // Bump CACHE_VERSION whenever PRECACHE_URLS changes; old caches are deleted on
 // activate.
 
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v6';
 const CACHE_NAME = `groove-studio-${CACHE_VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;
 
