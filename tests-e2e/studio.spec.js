@@ -144,6 +144,22 @@ test('1/32 grid: steps per measure, and it scrolls sideways on a phone', async (
   expect(grid).toBeGreaterThan(page.viewportSize().width - 60);
 });
 
+test('1/4 grid: one step per beat, only in x/4 meters', async ({ page }) => {
+  const errors = await open(
+    page,
+    '?TimeSig=4/4&Div=8&Tempo=80&Measures=1&H=|x-x-x-x-|&S=|--o---o-|&K=|o---o---|'
+  );
+  await page.locator('#divisionChips .chip[data-div="4"]').tap();
+  expect(params(page).get('Div')).toBe('4');
+  expect(params(page).get('S')).toBe('|-o-o|');
+  await expect(page.locator('.measure .count')).toHaveText(['1', '2', '3', '4']);
+  page.once('dialog', (dialog) => dialog.accept()); // 6/8 is shorter: confirm cutting beat 4
+  await page.locator('#timeSig').selectOption('6/8');
+  await expect(page.locator('#divisionChips .chip[data-div="4"]')).toHaveCount(0);
+  expect(params(page).get('Div')).toBe('8');
+  expect(errors).toEqual([]);
+});
+
 test('plays, follows the playhead on the grid, and stops', async ({ page }) => {
   await open(page);
   await expect(page.locator('#playBtn')).toBeEnabled({ timeout: 15000 });

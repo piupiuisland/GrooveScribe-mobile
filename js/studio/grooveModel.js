@@ -123,8 +123,13 @@ export const TEMPO_MAX = 240;
 
 export const TIME_SIGNATURES = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '9/8', '12/8'];
 
-/** Grid choices: 1/8, 1/16, 1/32 notes. */
-export const DIVISIONS = [8, 16, 32];
+/** Grid choices: 1/4, 1/8, 1/16, 1/32 notes (1/4 only in x/4 meters, see divisionsFor). */
+const DIVISIONS = [4, 8, 16, 32];
+
+/** The grid choices for a meter: no 1/4 grid when the beat is an 8th (6/8, 7/8, …). */
+export function divisionsFor(numBeats, noteValue) {
+  return DIVISIONS.filter((d) => d !== 4 || noteValue === 4);
+}
 
 // ------------------------------------------------------------ beats & tempo
 //
@@ -356,6 +361,14 @@ export function setDivision(gd, division) {
  * shorter measure would cut notes off the end, which needs { force: true }.
  */
 export function setTimeSignature(gd, top, bottom, { force = false } = {}) {
+  // An 8th-note meter has no 1/4 grid: move to 1/8 first (loses nothing).
+  if (!divisionsFor(top, bottom).includes(gd.timeDivision)) {
+    const copy = structuredClone(gd);
+    setDivision(copy, 8);
+    const result = setTimeSignature(copy, top, bottom, { force });
+    if (result.ok) Object.assign(gd, copy);
+    return result;
+  }
   // Keep the same note value per slot (an 8th stays an 8th) where possible.
   const slotValue = gd.timeDivision;
   const newPer = calc_notes_per_measure(slotValue, top, bottom);

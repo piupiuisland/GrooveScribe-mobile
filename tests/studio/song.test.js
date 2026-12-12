@@ -179,6 +179,14 @@ describe('songs: song-wide settings', () => {
     expect(song.numBeats).toBe(3);
     expect(parseGroove(song.parts[1].blocks[0].query).numBeats).toBe(3);
   });
+
+  it('a 1/4 song moves to 1/8 in an 8th-note meter', () => {
+    const song = sampleSong();
+    expect(setSongDivision(song, 4)).toEqual({ ok: true });
+    expect(setSongTimeSignature(song, 6, 8, { force: true })).toEqual({ ok: true });
+    expect(song.division).toBe(8);
+    expect(parseGroove(song.parts[1].blocks[0].query).timeDivision).toBe(8);
+  });
 });
 
 describe('songs: playing', () => {

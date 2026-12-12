@@ -25,6 +25,7 @@ import {
   removeMeasure,
   beatLabels,
   divisionLabel,
+  divisionsFor,
 } from '../../js/studio/grooveModel.js';
 
 const lane = (id) => LANES.find((l) => l.id === id);
@@ -266,6 +267,30 @@ describe('groove model: subdivision never silently drops notes', () => {
     expect(grooveToQuery(gd)).toBe(before);
   });
 
+  it('1/8 → 1/4 works when every note is on a beat, and back to 1/8', () => {
+    const gd = parseGroove('?TimeSig=4/4&Div=8&Measures=1&H=|x-x-x-x-|&S=|--o---o-|&K=|o---o---|');
+    expect(setDivision(gd, 4)).toEqual({ ok: true });
+    expect(gd.notesPerMeasure).toBe(4);
+    const q = grooveToQuery(gd);
+    expect(tab(q, 'H')).toBe('|xxxx|');
+    expect(tab(q, 'S')).toBe('|-o-o|');
+    expect(beatLabels(gd)).toEqual(['1', '2', '3', '4']);
+    expect(setDivision(gd, 8)).toEqual({ ok: true });
+    expect(tab(grooveToQuery(gd), 'K')).toBe('|o---o---|');
+  });
+
+  it('1/8 → 1/4 is refused when there are notes on the &', () => {
+    const gd = parseGroove(DEFAULT_GROOVE_QUERY);
+    expect(setDivision(gd, 4)).toEqual({ ok: false, reason: 'would-drop-notes' });
+  });
+
+  it('offers the 1/4 grid only when the beat is a quarter note', () => {
+    expect(divisionsFor(4, 4)).toEqual([4, 8, 16, 32]);
+    expect(divisionsFor(3, 4)).toEqual([4, 8, 16, 32]);
+    expect(divisionsFor(6, 8)).toEqual([8, 16, 32]);
+    expect(divisionsFor(7, 8)).toEqual([8, 16, 32]);
+  });
+
   it('refuses straight ↔ triplet conversion', () => {
     const gd = parseGroove(DEFAULT_GROOVE_QUERY);
     expect(setDivision(gd, 12)).toEqual({ ok: false, reason: 'triplets' });
@@ -300,16 +325,32 @@ describe('groove model: time signature and measures', () => {
       const gd = parseGroove(DEFAULT_GROOVE_QUERY);
       const [top, bottom] = sig.split('/').map(Number);
       setTimeSignature(gd, top, bottom, { force: true });
+      clearGroove(gd);
       expect(setDivision(gd, division)).toEqual({ ok: true });
       return gd.notesPerMeasure;
     };
-    expect([8, 16, 32].map((d) => steps('2/4', d))).toEqual([4, 8, 16]);
-    expect([8, 16, 32].map((d) => steps('3/4', d))).toEqual([6, 12, 24]);
-    expect([8, 16, 32].map((d) => steps('4/4', d))).toEqual([8, 16, 32]);
+    expect([4, 8, 16, 32].map((d) => steps('2/4', d))).toEqual([2, 4, 8, 16]);
+    expect([4, 8, 16, 32].map((d) => steps('3/4', d))).toEqual([3, 6, 12, 24]);
+    expect([4, 8, 16, 32].map((d) => steps('4/4', d))).toEqual([4, 8, 16, 32]);
     expect([8, 16, 32].map((d) => steps('6/8', d))).toEqual([6, 12, 24]);
     expect([8, 16, 32].map((d) => steps('7/8', d))).toEqual([7, 14, 28]);
     expect([8, 16, 32].map((d) => steps('9/8', d))).toEqual([9, 18, 36]);
     expect([8, 16, 32].map((d) => steps('12/8', d))).toEqual([12, 24, 48]);
+  });
+
+  it('a 1/4 grid becomes 1/8 in an 8th-note meter, keeping the notes', () => {
+    const gd = parseGroove('?TimeSig=4/4&Div=4&Measures=1&H=|xxxx|&S=|-o-o|&K=|o-o-|');
+    expect(setTimeSignature(gd, 7, 8)).toEqual({ ok: true });
+    expect(gd.timeDivision).toBe(8);
+    expect(tab(grooveToQuery(gd), 'K')).toBe('|o---o--|');
+  });
+
+  it('a refused meter change from a 1/4 grid changes nothing', () => {
+    const q = '?TimeSig=4/4&Div=4&Measures=1&H=|xxxx|&S=|-o-o|&K=|o-o-|';
+    const gd = parseGroove(q);
+    const before = grooveToQuery(gd);
+    expect(setTimeSignature(gd, 6, 8)).toEqual({ ok: false, reason: 'would-drop-notes' });
+    expect(grooveToQuery(gd)).toBe(before);
   });
 
   it('adds an empty measure and removes it again', () => {

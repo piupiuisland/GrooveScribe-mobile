@@ -54,6 +54,27 @@ describe('GrooveUtils MIDI generation', () => {
       );
     });
 
+    it('a 1/4 grid plays exactly like the same notes on a 1/8 grid', () => {
+      const pairs = [
+        [
+          '?TimeSig=4/4&Div=4&Tempo=80&Measures=2&H=|xxxx|xxxx|&S=|-o-o|-o-o|&K=|o-o-|o-o-|',
+          '?TimeSig=4/4&Div=8&Tempo=80&Measures=2&H=|x-x-x-x-|x-x-x-x-|&S=|--o---o-|--o---o-|&K=|o---o---|o---o---|',
+        ],
+        [
+          '?TimeSig=3/4&Div=4&Tempo=80&Measures=1&H=|xxx|&S=|-o-|&K=|o--|',
+          '?TimeSig=3/4&Div=8&Tempo=80&Measures=1&H=|x-x-x-|&S=|--o---|&K=|o-----|',
+        ],
+      ];
+      for (const [quarters, eighths] of pairs) {
+        for (const click of [0, 4]) {
+          const a = grooveFromUrl(quarters);
+          const b = grooveFromUrl(eighths);
+          a.metronomeFrequency = b.metronomeFrequency = click;
+          expect(gu.create_MIDIURLFromGrooveData(a, 0)).toBe(gu.create_MIDIURLFromGrooveData(b, 0));
+        }
+      }
+    });
+
     it('is deterministic: the same grooveData produces an identical URL each call', () => {
       const gd = grooveFromUrl(BASIC_QS);
       const url1 = gu.create_MIDIURLFromGrooveData(gd, 0);
