@@ -1,5 +1,6 @@
 import {
   LANES,
+  beamBeats,
   isCompoundMeter,
   mainBeats,
   grooveBpm,
@@ -212,6 +213,17 @@ describe('groove model: compound meters count dotted quarters', () => {
     expect(beatLabels(gd).filter((l) => /^\d/.test(l))).toEqual(['1', '2', '3', '4']);
     setTimeSignature(gd, 9, 8, { force: true });
     expect(beatLabels(gd)).toEqual(['1', 'la', 'li', '2', 'la', 'li', '3', 'la', 'li']);
+  });
+});
+
+describe('groove model: beams', () => {
+  it('joins two beats per beam in 2/4 and 4/4, one beat elsewhere', () => {
+    const at = (q) => beamBeats(parseGroove(q));
+    expect(at('?TimeSig=4/4&Div=16')).toBe(2);
+    expect(at('?TimeSig=2/4&Div=8')).toBe(2);
+    expect(at('?TimeSig=3/4&Div=8')).toBe(1);
+    expect(at('?TimeSig=6/8&Div=8')).toBe(1);
+    expect(at('?TimeSig=4/4&Div=12')).toBe(1); // triplets keep their groups
   });
 });
 

@@ -2,7 +2,7 @@
 // once, then song.js adds the part lines, repeat barlines, "×N" and names.
 
 import { writtenGroove, songAbc, songLength, songBpmText } from './song.js';
-import { divisionLabel } from './grooveModel.js';
+import { divisionLabel, beamBeats } from './grooveModel.js';
 
 /**
  * Render a song; returns the SVG markup (one <svg> per line of music).
@@ -11,9 +11,11 @@ import { divisionLabel } from './grooveModel.js';
  * @param {{ width: number, perLine: number }} layout  abc2svg layout width; measures per line.
  */
 export function songSvg(gu, song, { width, perLine }) {
-  const abc = gu.createABCFromGrooveData(writtenGroove(song), width, {
+  const written = writtenGroove(song);
+  const abc = gu.createABCFromGrooveData(written, width, {
     measuresPerLine: 1,
     stretchLast: false,
+    beamBeats: beamBeats(written),
   });
   const svg = gu.renderABCtoSVG(songAbc(abc, song, { perLine })).svg;
   // Playback plays the repeats, so the engine's note highlighting (which maps

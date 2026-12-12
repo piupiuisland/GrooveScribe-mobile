@@ -719,7 +719,8 @@ function GrooveUtils() {
     kick_stems_up,
     timeSigTop,
     timeSigBottom,
-    measuresPerLine
+    measuresPerLine,
+    beamBeats
   ) {
     return _create_ABC_from_snare_HH_kick_arrays(
       root,
@@ -735,7 +736,8 @@ function GrooveUtils() {
       kick_stems_up,
       timeSigTop,
       timeSigBottom,
-      measuresPerLine
+      measuresPerLine,
+      beamBeats
     );
   };
 

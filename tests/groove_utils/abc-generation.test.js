@@ -300,6 +300,24 @@ describe('GrooveUtils ABC notation generation', () => {
   });
 
   describe('createABCFromGrooveData (full pipeline: boilerplate + note body)', () => {
+    describe('beamBeats option', () => {
+      const QS = '?TimeSig=4/4&Div=8&Measures=1&H=|xxxxxxxx|&S=|--o---o-|&K=|o---o---|';
+      const hands = (abc) => abc.split('\n').find((l) => l.startsWith('['));
+
+      it('beams each beat on its own by default', () => {
+        const abc = gu.createABCFromGrooveData(gu.getGrooveDataFromUrlString(QS), 900);
+        expect(hands(abc).trim().split('|')[0].trim().split(' ')).toHaveLength(4);
+      });
+
+      it('joins beats 1+2 and 3+4 with beamBeats: 2', () => {
+        const gd = gu.getGrooveDataFromUrlString(QS);
+        const abc = gu.createABCFromGrooveData(gd, 900, { beamBeats: 2 });
+        expect(hands(abc).trim().split('|')[0].trim().split(' ')).toHaveLength(2);
+        const plain = gu.createABCFromGrooveData(gu.getGrooveDataFromUrlString(QS), 900);
+        expect(abc.replace(/ /g, '')).toBe(plain.replace(/ /g, '')); // same notes
+      });
+    });
+
     describe('left / right crash lanes', () => {
       it('maps the crash note heads and writes them in the hands voice', () => {
         const gd = gu.getGrooveDataFromUrlString(

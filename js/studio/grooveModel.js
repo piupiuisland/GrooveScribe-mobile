@@ -147,6 +147,14 @@ export function mainBeats(gd) {
   return isCompoundMeter(gd.numBeats, gd.noteValue) ? gd.numBeats / 3 : gd.numBeats;
 }
 
+/**
+ * Beats joined by one beam on the staff: two in 2/4 and 4/4 (1+2, 3+4), like a
+ * printed drum chart; else one (a beam per beat, or per dotted quarter).
+ */
+export function beamBeats(gd) {
+  return gd.noteValue === 4 && gd.numBeats % 2 === 0 && !isTripletDivision(gd.timeDivision) ? 2 : 1;
+}
+
 /** The tempo as the user sees it: beats (dotted quarters in 6/8) per minute. */
 export function grooveBpm(gd) {
   return Math.round(gd.tempo / beatQuarters(gd));

@@ -11,7 +11,7 @@
 // to be loaded by the page, exactly as for index.html.
 
 import { GrooveUtils } from '../groove_utils.js';
-import { beatQuarters, playable } from './grooveModel.js';
+import { beatQuarters, beamBeats, playable } from './grooveModel.js';
 
 export class StudioEngine {
   constructor() {
@@ -124,7 +124,7 @@ export class StudioEngine {
     const abc = this.gu.createABCFromGrooveData(
       { ...gd, title: '', author: '', comments: '' },
       width,
-      options
+      { beamBeats: beamBeats(gd), ...options }
     );
     const svg = this.gu.renderABCtoSVG(abc).svg;
     if (this.inCountIn) {
