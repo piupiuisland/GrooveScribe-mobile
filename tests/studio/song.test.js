@@ -252,12 +252,51 @@ describe('songs: the sheet', () => {
       expect(hands[1].endsWith('||')).toBe(true);
       expect(hands[1].split('|').filter(Boolean)).toHaveLength(4);
       const stickings = voiceLines(abc, 'Stickings');
-      expect(stickings[0]).toContain('"^Intro"');
+      expect(stickings[0]).toContain('$1Intro$0"');
       const firstBar = stickings[1].split('|')[0];
-      expect(firstBar).toContain('"^Verse"');
-      expect(firstBar).toContain(`"^Play ${times}x"`);
+      // "Play Nx" is the top row, the part name (italic, $1) under it.
+      const rows = [...firstBar.matchAll(/"@(-?\d+),(\d+) ([^"]*)"/g)];
+      expect(rows.map((r) => r[3])).toEqual([`Play ${times}x`, '$1Verse$0']);
+      expect(Number(rows[0][2])).toBeGreaterThan(Number(rows[1][2]));
+      expect(rows[0][1]).toBe(rows[1][1]); // both start at the left of the staff
       expect(stickings[1].match(/Play/g)).toHaveLength(1);
     }
+  });
+
+  it('writes the tempo at the top of the sheet, then the first part’s name', () => {
+    const song = sampleSong();
+    let stickings = voiceLines(abcFor(song, 4), 'Stickings');
+    expect(stickings[0]).toMatch(/^"@-?\d+,\d+ \$2\u2669\$0 = 80\u00a0{3}\$1Intro\$0"/);
+    expect(stickings.slice(1).join('')).not.toContain('= 80');
+
+    setPartRepeat(song, 0, 3); // "Play 3x" goes above the tempo
+    stickings = voiceLines(abcFor(song, 4), 'Stickings');
+    const rows = [...stickings[0].matchAll(/"@-?\d+,(\d+) ([^"]*)"/g)];
+    expect(rows.map((r) => r[2])).toEqual([
+      'Play 3x',
+      '$2\u2669$0 = 80\u00a0\u00a0\u00a0$1Intro$0',
+    ]);
+    expect(Number(rows[0][1])).toBeGreaterThan(Number(rows[1][1]));
+
+    song.showTempo = false;
+    stickings = voiceLines(abcFor(song, 4), 'Stickings');
+    expect(stickings.join('')).not.toContain('= 80');
+    expect(stickings[0]).toContain(' $1Intro$0"');
+  });
+
+  it('marks a compound-meter tempo with a dotted quarter', () => {
+    const song = newSong({ numBeats: 6, noteValue: 8, tempo: 60 });
+    const stickings = voiceLines(abcFor(song, 4), 'Stickings');
+    expect(stickings[0]).toContain('$2\u2669.$0 = 60');
+  });
+
+  it('shows the tempo by default, also for songs saved before the option', () => {
+    expect(newSong().showTempo).toBe(true);
+    const raw = JSON.parse(JSON.stringify(sampleSong()));
+    delete raw.showTempo;
+    expect(normalizeSong(raw).showTempo).toBe(true);
+    raw.showTempo = false;
+    expect(normalizeSong(raw).showTempo).toBe(false);
   });
 
   it('writes ×2 as repeat signs alone, and a single part with a final barline', () => {

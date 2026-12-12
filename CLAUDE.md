@@ -150,8 +150,11 @@ A wide (laptop-first, still usable on a phone) page for whole songs, opened from
   (with repeats, for playback) join blocks with `concatGrooves`.
 - The sheet: `songSheet.js` renders `writtenGroove` one measure per line, then `songAbc` regroups
   it: each part starts a line, `perLine` measures per line (4 on a wide screen, 2 in the PDF),
-  `|:`…`:|` around a part played ×2; ×3+ has no repeat signs but `"^Play Nx"` on its first bar and
-  `||` at its end; the part name and "Play Nx" are annotations in the Stickings voice. `sheetLines` predicts which line each measure lands on (click-to-select, playhead).
+  `|:`…`:|` around a part played ×2; ×3+ has no repeat signs but `||` at its end. Text over a part's
+  first bar is abc2svg `"@x,y"` annotations in the Stickings voice, so it starts at the staff's left
+  (`TEXT_X` offsets per line start): "Play Nx" on top, then the tempo ("♩ = 80", first part only,
+  `song.showTempo`, the "Tempo on sheet" toggle) and the part name (italic, `%%setfont-1`).
+  `sheetLines` predicts which line each measure lands on (click-to-select, playhead).
 - Playback plays the song once (stops on the engine's `'loop'` event) or loops the selected part;
   the engine's note highlighting is turned off (it maps written, not played, notes).
 - The song editor's grid is the whole kit (`SONG_LANES`): Crash L / Crash R (own lanes, URL `C1` /

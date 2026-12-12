@@ -88,6 +88,13 @@ test('parts: name, copy 2 bars, repeat ×4 – shown as one repeated line', asyn
   await expect(lines(page)).toHaveCount(2); // the 4-bar verse fits one line
   await expect(lines(page).nth(1)).toContainText('Verse');
   await expect(lines(page).nth(1)).toContainText('Play 4x');
+  // The tempo is written at the top of the sheet, and can be turned off.
+  await expect(lines(page).first()).toContainText('= 80');
+  await page.locator('#songTempoMarkBtn').click();
+  await expect(lines(page).first()).not.toContainText('= 80');
+  await expect(lines(page).first()).toContainText('Intro');
+  expect((await song(page)).showTempo).toBe(false);
+  await page.locator('#songTempoMarkBtn').click();
   await expect(page.locator('#songInfo')).toHaveText(
     '80 BPM · 4/4 · 1/8 notes · 6 measures (18 with repeats)'
   );

@@ -60,6 +60,7 @@
 }
 
 .sheet-line {
+  padding-top: 6px; /* room above the text over the first bar */
   border-radius: 8px;
   cursor: pointer;
   transition: background-color 120ms;
