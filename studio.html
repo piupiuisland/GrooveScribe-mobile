@@ -37,6 +37,9 @@
       <header class="topbar">
         <h1>Groove Studio</h1>
         <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="pdfBtn" aria-label="Export PDF">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+          </button>
           <button type="button" class="icon-btn" id="shareBtn" aria-label="Share groove link">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
           </button>
@@ -241,7 +244,16 @@
           <button value="duplicate">Duplicate</button>
           <button value="move">Move to folder</button>
           <button value="share">Share link</button>
+          <button value="pdf">Export PDF</button>
           <button value="delete" class="danger">Delete</button>
+          <button value="cancel" class="cancel">Cancel</button>
+        </form>
+      </dialog>
+
+      <dialog class="sheet-dialog" id="fileReady" aria-labelledby="fileReadyTitle">
+        <form method="dialog">
+          <p class="sheet-title" id="fileReadyTitle">PDF ready</p>
+          <button type="button" id="fileReadyShare">Share PDF</button>
           <button value="cancel" class="cancel">Cancel</button>
         </form>
       </dialog>
