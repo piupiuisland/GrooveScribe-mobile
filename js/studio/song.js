@@ -50,6 +50,7 @@ const MAX_BLOCKS = 200;
  * @property {number} division
  * @property {number} tempo
  * @property {boolean} metronome
+ * @property {boolean} showTempo  Write the tempo ("♩ = 80") at the top of the sheet.
  * @property {SongPart[]} parts
  */
 
@@ -93,6 +94,7 @@ export function newSong({ numBeats = 4, noteValue = 4, division = 8, tempo = 80 
     division,
     tempo,
     metronome: false,
+    showTempo: true,
     parts: [],
   };
   song.parts.push(makePart([emptyBlock(song)]));
@@ -334,13 +336,6 @@ export function playheadAt(song, position) {
   return sequence[at];
 }
 
-// Put an ABC annotation in front of a token, after any barline it starts with.
-function annotate(token, text) {
-  let bars = 0;
-  while (token[bars] === '|') bars++;
-  return `${token.slice(0, bars)}"^${text}"${token.slice(bars)}`;
-}
-
 // A measure's ABC line without its closing barline.
 function measureBody(line) {
   let body = line.trimEnd();
@@ -348,23 +343,53 @@ function measureBody(line) {
   return body.trimEnd();
 }
 
-function annotateFirst(body, text) {
-  const tokens = body.split(' ');
-  tokens[0] = annotate(tokens[0], text);
-  return tokens.join(' ');
+// Text above a part's first bar, placed with abc2svg's "@x,y" annotations so it
+// starts at the left of the staff: x is relative to the symbol it is attached
+// to (the first note, or the |: barline), y to the bottom staff line.
+const TEXT_Y = 44; // the lower text row: above stems, beams and accents
+const ROW_HEIGHT = 16;
+const TEXT_X = { firstLine: -41, line: -28, repeatBar: -32, firstRepeatBar: -52 };
+const SPACE = '\u00a0'; // abc2svg collapses plain spaces
+// $1 part names (smaller, italic), $2 the tempo's note symbol (larger).
+const SHEET_FONTS = ['%%setfont-1 calibri-Italic 13', '%%setfont-2 calibri 22'];
+
+/** "♩ = 80", or "♩. = 60" in a compound meter, for the top of the sheet. */
+function tempoMark(song) {
+  const note = isCompoundMeter(song.numBeats, song.noteValue) ? '\u2669.' : '\u2669';
+  return `$2${note}$0 = ${song.tempo}`;
+}
+
+// The text rows above a part's first bar, top row first.
+function headingRows(part, tempo) {
+  const rows = [];
+  if (part.repeat >= 3) rows.push(`Play ${part.repeat}x`);
+  const row = [tempo, part.label && `$1${part.label}$0`].filter(Boolean);
+  if (row.length) rows.push(row.join(SPACE.repeat(3)));
+  return rows;
+}
+
+function heading(rows, x) {
+  return rows
+    .map((text, i) => `"@${x},${TEXT_Y + (rows.length - 1 - i) * ROW_HEIGHT} ${text}"`)
+    .join('');
 }
 
 // One voice's lines for one part: `perLine` measures to a line. Played twice:
 // repeat barlines around the part. Three times or more: "Play Nx" above the
-// first bar and a double barline at the end, no repeat signs. The name and
-// "Play Nx" are written in the first voice (drawn above).
-function partLines(bodies, part, { labels, perLine, lastPart }) {
+// first bar and a double barline at the end, no repeat signs. The first voice
+// carries the text above the first bar: "Play Nx" on top, then the tempo (the
+// sheet's first part only) and the part name.
+function partLines(bodies, part, { labels, perLine, lastPart, firstPart, tempo }) {
   const measures = bodies.slice();
   const last = measures.length - 1;
   const repeatSigns = part.repeat === 2;
-  if (labels && part.repeat >= 3) measures[0] = annotateFirst(measures[0], `Play ${part.repeat}x`);
-  if (labels && part.label) measures[0] = annotateFirst(measures[0], part.label);
-  if (repeatSigns) measures[0] = `|:${measures[0]}`;
+  const rows = labels ? headingRows(part, tempo) : [];
+  if (repeatSigns) {
+    const x = firstPart ? TEXT_X.firstRepeatBar : TEXT_X.repeatBar;
+    measures[0] = `${heading(rows, x)}|:${measures[0]}`;
+  } else if (rows.length) {
+    measures[0] = heading(rows, firstPart ? TEXT_X.firstLine : TEXT_X.line) + measures[0];
+  }
   let end = '|';
   if (repeatSigns) end = ':|';
   else if (lastPart || part.repeat >= 3) end = '||';
@@ -380,18 +405,20 @@ function partLines(bodies, part, { labels, perLine, lastPart }) {
 /**
  * Turn the ABC of writtenGroove (rendered one measure per line) into the
  * song's sheet: each part on new lines of `perLine` measures, with repeat
- * barlines for ×2, "Play Nx" for 3+ times and part names. Returns the ABC unchanged if
- * its shape is unexpected.
+ * barlines for 2x, "Play Nx" for 3+ times, part names and (if the song shows
+ * it) the tempo. Returns the ABC unchanged if its shape is unexpected.
  */
 export function songAbc(abc, song, { perLine = 4 } = {}) {
   const counts = song.parts.map(partMeasures);
   const total = counts.reduce((a, b) => a + b, 0);
+  const tempo = song.showTempo ? tempoMark(song) : '';
   const lines = abc.split('\n');
   const out = [];
   let i = 0;
   let voice = 0;
   while (i < lines.length) {
     const line = lines[i++];
+    if (line.startsWith('%%staves')) out.push(...SHEET_FONTS);
     out.push(line);
     if (!line.startsWith('V:')) continue;
     while (i < lines.length && lines[i].startsWith('%%')) out.push(lines[i++]);
@@ -402,7 +429,13 @@ export function songAbc(abc, song, { perLine = 4 } = {}) {
     song.parts.forEach((part, p) => {
       const bodies = music.slice(at, at + counts[p]).map(measureBody);
       at += counts[p];
-      const options = { labels: voice === 0, perLine, lastPart: p === song.parts.length - 1 };
+      const options = {
+        labels: voice === 0,
+        perLine,
+        lastPart: p === song.parts.length - 1,
+        firstPart: p === 0,
+        tempo: p === 0 ? tempo : '', // the tempo is written over the first part only
+      };
       out.push(...partLines(bodies, part, options));
     });
     voice++;
@@ -458,6 +491,7 @@ export function normalizeSong(raw) {
     division: Number(raw.division),
     tempo: clampTempo(Number(raw.tempo) || 80),
     metronome: raw.metronome === true,
+    showTempo: raw.showTempo !== false,
     parts: [],
   };
   const sizes = [song.numBeats, song.noteValue, song.division];

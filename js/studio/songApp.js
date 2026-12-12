@@ -175,6 +175,7 @@ function renderSettings() {
     )
     .join('');
   $('songClickBtn').setAttribute('aria-pressed', String(song.metronome));
+  $('songTempoMarkBtn').setAttribute('aria-pressed', String(song.showTempo));
   $('songFullKitBtn').setAttribute('aria-pressed', String(fullKit));
   $('loopPartBtn').setAttribute('aria-pressed', String(loopPart));
   $('songInfo').textContent = songInfoLine(song);
@@ -409,6 +410,11 @@ function wireSettings() {
 
   $('songClickBtn').addEventListener('click', () => {
     song.metronome = !song.metronome;
+    changed();
+  });
+
+  $('songTempoMarkBtn').addEventListener('click', () => {
+    song.showTempo = !song.showTempo;
     changed();
   });
 
