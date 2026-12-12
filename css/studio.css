@@ -336,6 +336,8 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* A 1/32 grid is wider than a phone: it scrolls sideways, labels stay put. */
+  overflow-x: auto;
 }
 
 .measure-num {
@@ -346,12 +348,16 @@ h2 {
 
 .grid-row {
   display: grid;
-  grid-template-columns: 60px repeat(var(--cols), minmax(0, 1fr));
+  grid-template-columns: 60px repeat(var(--cols), minmax(var(--cell-min, 16px), 1fr));
   gap: 3px;
   margin-bottom: 4px;
 }
 
 .lane-label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--card);
   font-size: 13px;
   align-self: center;
   white-space: nowrap;

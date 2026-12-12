@@ -11,6 +11,7 @@
 // to be loaded by the page, exactly as for index.html.
 
 import { GrooveUtils } from '../groove_utils.js';
+import { beatQuarters, beamBeats, playable } from './grooveModel.js';
 
 export class StudioEngine {
   constructor() {
@@ -40,7 +41,11 @@ export class StudioEngine {
         this.countInLeft--;
         this.setCountIn(true);
         gu.loadMIDIFromURL(
-          gu.MIDI_build_midi_url_count_in_track(this.groove.numBeats, this.groove.noteValue)
+          gu.MIDI_build_midi_url_count_in_track(
+            this.groove.numBeats,
+            this.groove.noteValue,
+            beatQuarters(this.groove)
+          )
         );
         gu.midiNoteHasChanged(); // reload at the next repeat
         return;
@@ -49,7 +54,7 @@ export class StudioEngine {
         this.setCountIn(false);
         gu.resetMetronomeOptionsOffsetClickStartRotation();
       }
-      gu.loadMIDIFromURL(gu.create_MIDIURLFromGrooveData(this.groove));
+      gu.loadMIDIFromURL(gu.create_MIDIURLFromGrooveData(playable(this.groove)));
       callbacks.noteHasChangedSinceLastDataLoad = false;
     };
     // Fires at the end of every loop, before the next loop's MIDI is loaded,
@@ -119,7 +124,7 @@ export class StudioEngine {
     const abc = this.gu.createABCFromGrooveData(
       { ...gd, title: '', author: '', comments: '' },
       width,
-      options
+      { beamBeats: beamBeats(gd), ...options }
     );
     const svg = this.gu.renderABCtoSVG(abc).svg;
     if (this.inCountIn) {

@@ -131,6 +131,14 @@ function getABCforRest(note_array_of_arrays, start_index, end_of_group, scaler, 
   return ABC_String;
 }
 
+// Whether the beat group ending at slot `i` also ends a beam: every group by
+// default, every `beamBeats` groups (and at the end of a measure) when set.
+function endsBeam(i, groupSize, notesPerMeasure, beamBeats) {
+  if (!beamBeats || beamBeats <= 1) return true;
+  var inMeasure = (i % notesPerMeasure) + 1;
+  return inMeasure % (groupSize * beamBeats) === 0 || inMeasure >= notesPerMeasure;
+}
+
 function abc_gen_note_grouping_size(usingTriplets, timeSigTop, timeSigBottom) {
   var note_grouping;
 
@@ -503,7 +511,8 @@ function snare_HH_kick_ABC_for_quads(
   kick_stems_up,
   timeSigTop,
   timeSigBottom,
-  numberOfMeasuresPerLine
+  numberOfMeasuresPerLine,
+  beamBeats // optional: beats per beam (2 joins 1+2 and 3+4 in 4/4)
 ) {
   var scaler = 1; // we are always in 32ths notes here
   var ABC_String = '';
@@ -584,7 +593,13 @@ function snare_HH_kick_ABC_for_quads(
 
     if (
       i % abc_gen_note_grouping_size(false, timeSigTop, timeSigBottom) ==
-      abc_gen_note_grouping_size(false, timeSigTop, timeSigBottom) - 1
+        abc_gen_note_grouping_size(false, timeSigTop, timeSigBottom) - 1 &&
+      endsBeam(
+        i,
+        abc_gen_note_grouping_size(false, timeSigTop, timeSigBottom),
+        notes_per_measure,
+        beamBeats
+      )
     ) {
       stickings_voice_string += ' ';
       hh_snare_voice_string += ' '; // Add a space to break the bar line every group notes
@@ -740,7 +755,8 @@ export function create_ABC_from_snare_HH_kick_arrays(
   kick_stems_up,
   timeSigTop,
   timeSigBottom,
-  measuresPerLine
+  measuresPerLine,
+  beamBeats
 ) {
   // convert sticking count symbol to the actual count
   // do this right before ABC output so it can't every get encoded into something that gets saved.
@@ -790,7 +806,8 @@ export function create_ABC_from_snare_HH_kick_arrays(
       kick_stems_up,
       timeSigTop,
       timeSigBottom,
-      numberOfMeasuresPerLine
+      numberOfMeasuresPerLine,
+      beamBeats
     );
   }
 }
@@ -813,9 +830,10 @@ function usedCrashLanes(myGrooveData) {
  * @param {Object} gu  The owning GrooveUtils instance (for note/tab helpers).
  * @param {import('./grooveData.js').GrooveData} myGrooveData  The groove to render.
  * @param {number} renderWidth  Target render width in pixels.
- * @param {{ measuresPerLine?: number, stretchLast?: boolean }} [options]
+ * @param {{ measuresPerLine?: number, stretchLast?: boolean, beamBeats?: number }} [options]
  *   measuresPerLine: measures on each line of music (default: the engine's choice);
- *   stretchLast: false keeps a short last line at its natural width.
+ *   stretchLast: false keeps a short last line at its natural width;
+ *   beamBeats: beats joined by one beam (2: 1+2 and 3+4 in 4/4; default 1).
  * @returns {string}
  */
 export function createABCFromGrooveData(gu, myGrooveData, renderWidth, options = {}) {
@@ -917,7 +935,8 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth, options =
     myGrooveData.kickStemsUp,
     myGrooveData.numBeats,
     myGrooveData.noteValue,
-    options.measuresPerLine
+    options.measuresPerLine,
+    options.beamBeats
   );
 
   gu.note_mapping_array = create_note_mapping_array_for_highlighting(

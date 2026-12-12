@@ -34,6 +34,8 @@ import {
 import {
   SONG_LANES,
   TIME_SIGNATURES,
+  DIVISIONS,
+  isCompoundMeter,
   divisionLabel,
   parseGroove,
   setFullKit,
@@ -158,12 +160,13 @@ function renderSettings() {
   $('songName').value = record.name;
   document.title = `${record.name} · Groove Studio`;
   $('songTempo').value = String(song.tempo);
+  $('songTempoUnit').textContent = isCompoundMeter(song.numBeats, song.noteValue) ? ' (♩.)' : '';
   const sig = `${song.numBeats}/${song.noteValue}`;
   const sigs = TIME_SIGNATURES.includes(sig) ? TIME_SIGNATURES : [sig, ...TIME_SIGNATURES];
   $('songTimeSig').innerHTML = sigs
     .map((s) => `<option value="${s}"${s === sig ? ' selected' : ''}>${s} time</option>`)
     .join('');
-  const divisions = [8, 16];
+  const divisions = [...DIVISIONS];
   if (!divisions.includes(song.division)) divisions.push(song.division);
   $('songDivision').innerHTML = divisions
     .map(

@@ -17,7 +17,7 @@ import {
   beatAt,
   progressionChartSvg,
 } from './practice.js';
-import { setTempo, TEMPO_MIN, TEMPO_MAX } from './grooveModel.js';
+import { setTempo, grooveBpm, mainBeats, TEMPO_MIN, TEMPO_MAX } from './grooveModel.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -127,13 +127,13 @@ export function createPracticeView(deps) {
   function renderPreview() {
     const gd = running ? playing : practiceGroove(deps.groove(), settings, firstBpm());
     $('practiceTitle').textContent = deps.record().name;
-    $('practiceBpm').textContent = String(gd.tempo);
+    $('practiceBpm').textContent = String(grooveBpm(gd));
     const sheet = $('practiceSheet');
     const width = Math.round(Math.max(260, Math.min(900, (sheet.clientWidth || 360) * 0.72)));
     sheet.innerHTML = engine.renderSvg(gd, width);
-    $('beatPads').style.setProperty('--beats', String(Math.min(gd.numBeats, 6)));
+    $('beatPads').style.setProperty('--beats', String(Math.min(mainBeats(gd), 6)));
     $('beatPads').innerHTML = Array.from(
-      { length: gd.numBeats },
+      { length: mainBeats(gd) },
       (_, i) => `<span class="pad${i === 0 ? ' downbeat' : ''}">${i + 1}</span>`
     ).join('');
     lastPad = '';
@@ -173,7 +173,7 @@ export function createPracticeView(deps) {
     let beat = -1;
     if (pos !== null) {
       const measures = engine.inCountIn ? 1 : playing.numberOfMeasures;
-      const at = beatAt(pos, measures, playing.numBeats);
+      const at = beatAt(pos, measures, mainBeats(playing));
       beat = at.beat;
       key = `${engine.inCountIn ? 'c' : 'p'}${at.measure}:${beat}`;
     }
@@ -203,8 +203,9 @@ export function createPracticeView(deps) {
     if (!running || engine.inCountIn) return; // count-in measures don't count
     loop++;
     const bpm = progressAt(settings, loop).bpm;
-    if (bpm !== playing.tempo) {
-      playing = { ...playing, tempo: bpm };
+    if (bpm !== grooveBpm(playing)) {
+      playing = { ...playing };
+      setTempo(playing, bpm);
       engine.setGroove(playing); // takes effect for the loop starting now
       $('practiceBpm').textContent = String(bpm);
       $('progressionChart').innerHTML = progressionChartSvg(
@@ -247,7 +248,8 @@ export function createPracticeView(deps) {
     const value = setTempo({ tempo: settings.bpm }, bpm);
     update({ bpm: value });
     if (running && !settings.speedUp) {
-      playing = { ...playing, tempo: value };
+      playing = { ...playing };
+      setTempo(playing, value);
       engine.setGroove(playing);
       $('practiceBpm').textContent = String(value);
     }

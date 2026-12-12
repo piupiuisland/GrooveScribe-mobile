@@ -65,7 +65,9 @@ import {
 } from './constants.js';
 import { isTripletDivisionFromNotesPerMeasure, scaleNoteArrayToFullSize } from './musicMath.js';
 
-export function MIDI_build_midi_url_count_in_track(gu, timeSigTop, timeSigBottom) {
+// `beatQuarters` (optional): click once per beat of that many quarter notes,
+// e.g. 1.5 to count 6/8 in dotted quarters (2 clicks a measure).
+export function MIDI_build_midi_url_count_in_track(gu, timeSigTop, timeSigBottom, beatQuarters) {
   var midiFile = new Midi.File();
   var midiTrack = new Midi.Track();
   midiFile.addTrack(midiTrack);
@@ -82,11 +84,16 @@ export function MIDI_build_midi_url_count_in_track(gu, timeSigTop, timeSigBottom
   if (timeSigBottom == 8)
     noteDelay = 64; // 8th notes over x/8 time
   else if (timeSigBottom == 16) noteDelay = 32; // 16th notes over x/16 time
+  var clicks = timeSigTop;
+  if (beatQuarters > 0) {
+    noteDelay = 128 * beatQuarters;
+    clicks = Math.round((timeSigTop * 4) / timeSigBottom / beatQuarters);
+  }
 
   // add count in
   midiTrack.addNoteOn(9, constant_OUR_MIDI_METRONOME_1, 0, constant_OUR_MIDI_VELOCITY_NORMAL);
   midiTrack.addNoteOff(9, constant_OUR_MIDI_METRONOME_1, noteDelay);
-  for (var i = 1; i < timeSigTop; i++) {
+  for (var i = 1; i < clicks; i++) {
     midiTrack.addNoteOn(
       9,
       constant_OUR_MIDI_METRONOME_NORMAL,
@@ -114,7 +121,8 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
   num_notes_for_swing,
   swing_percentage,
   timeSigTop,
-  timeSigBottom
+  timeSigBottom,
+  beatQuarters // optional: metronome beat in quarter notes (1.5 = dotted quarter)
 ) {
   var prev_hh_note = 46; // default to open hi-hat so that the first hi-hat note also mutes any previous hh open.
   var midi_channel = 9; // percussion
@@ -218,7 +226,7 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
           metronome_specific_index % (quarterNoteFrequency * timeSigTop * (4 / timeSigBottom)) === 0
         ) {
           metronome_note = constant_OUR_MIDI_METRONOME_1; // 1 count
-        } else if (metronome_specific_index % quarterNoteFrequency === 0) {
+        } else if (metronome_specific_index % (quarterNoteFrequency * (beatQuarters || 1)) === 0) {
           metronome_note = constant_OUR_MIDI_METRONOME_NORMAL; // standard metronome click
         }
 
@@ -559,7 +567,8 @@ export function create_MIDIURLFromGrooveData(gu, myGrooveData, MIDI_type) {
       myGrooveData.timeDivision,
       swing_percentage,
       myGrooveData.numBeats,
-      myGrooveData.noteValue
+      myGrooveData.noteValue,
+      myGrooveData.metronomeBeatQuarters
     );
   }
 

@@ -71,8 +71,9 @@ describe('library records', () => {
 
   it('summarizes tempo, measures and time signature', () => {
     expect(summarize(rec('A', 1))).toBe('80 BPM · 1 measure · 4/4');
-    const q = '?TimeSig=6/8&Div=8&Tempo=100&Measures=2&H=|xxxxxx|xxxxxx|';
-    expect(summarize(rec('B', 1, null, q))).toBe('100 BPM · 2 measures · 6/8');
+    // 6/8 counts dotted quarters: Tempo=90 (quarters) is 60 beats a minute
+    const q = '?TimeSig=6/8&Div=8&Tempo=90&Measures=2&H=|xxxxxx|xxxxxx|';
+    expect(summarize(rec('B', 1, null, q))).toBe('60 BPM (♩.) · 2 measures · 6/8');
   });
 });
 

@@ -7,25 +7,26 @@
 // becomes one JPEG page (pdf.js).
 
 import { A4, imagePdf, pdfFileName } from './pdf.js';
-import { divisionLabel } from './grooveModel.js';
+import { divisionLabel, bpmText } from './grooveModel.js';
 import { shareOrDownload } from './files.js';
 
 const DPI = 200;
 const PX = DPI / 72; // canvas pixels per PDF point
-const MARGIN = 48; // points
+const MARGIN = 40; // points: 1.4 cm, as on a printed chart
 const CONTENT_WIDTH = A4.width - 2 * MARGIN;
 const FOOTER_Y = A4.height - MARGIN + 12; // baseline of the footer
 const NOTATION_BOTTOM = FOOTER_Y - 18;
 // abc2svg layout width for print: narrower = bigger notes on the page. 560
-// gives a staff about 7 mm tall, the usual size for printed music.
+// across the 18.2 cm between the margins gives a staff about 7.8 mm tall
+// (printed music: ~7 mm), with 4 measures per line as on a printed chart.
 export const PRINT_NOTATION_WIDTH = 560;
-export const PRINT_MEASURES_PER_LINE = 2;
+export const PRINT_MEASURES_PER_LINE = 4;
 const FONT = '-apple-system, "Helvetica Neue", "PingFang SC", "Hiragino Sans", Arial, sans-serif';
 
 /** "80 BPM · 4/4 · 1/8 notes · 2 measures" */
 export function grooveInfoLine(gd) {
   const measures = `${gd.numberOfMeasures} measure${gd.numberOfMeasures === 1 ? '' : 's'}`;
-  return `${gd.tempo} BPM · ${gd.numBeats}/${gd.noteValue} · ${divisionLabel(gd.timeDivision)} notes · ${measures}`;
+  return `${bpmText(gd)} · ${gd.numBeats}/${gd.noteValue} · ${divisionLabel(gd.timeDivision)} notes · ${measures}`;
 }
 
 /** abc2svg returns one <svg> per line of music: load each as an image. */
