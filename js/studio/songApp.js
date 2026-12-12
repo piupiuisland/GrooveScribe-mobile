@@ -34,7 +34,7 @@ import {
 import {
   SONG_LANES,
   TIME_SIGNATURES,
-  DIVISIONS,
+  divisionsFor,
   isCompoundMeter,
   divisionLabel,
   parseGroove,
@@ -166,7 +166,7 @@ function renderSettings() {
   $('songTimeSig').innerHTML = sigs
     .map((s) => `<option value="${s}"${s === sig ? ' selected' : ''}>${s} time</option>`)
     .join('');
-  const divisions = [...DIVISIONS];
+  const divisions = divisionsFor(song.numBeats, song.noteValue);
   if (!divisions.includes(song.division)) divisions.push(song.division);
   $('songDivision').innerHTML = divisions
     .map(
@@ -339,7 +339,7 @@ const PART_REFUSALS = {
   'time-signature': 'That groove is in a different time signature',
   triplets: 'That groove uses triplets; the song doesn’t',
   'would-drop-notes':
-    'That groove has notes between the song’s beats. Switch the song to 1/16 first.',
+    'That groove has notes between the song’s beats. Switch the song to a finer grid first.',
   unsupported: 'That groove can’t be converted to the song’s note value',
 };
 
@@ -394,11 +394,12 @@ function wireSettings() {
   $('songDivision').addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');
     if (!chip) return;
-    const result = setSongDivision(song, Number(chip.dataset.div));
+    const division = Number(chip.dataset.div);
+    const result = setSongDivision(song, division);
     if (!result.ok) {
       toast(
         result.reason === 'would-drop-notes'
-          ? 'The song has notes between the 8ths. Remove them first.'
+          ? `The song has notes between the ${divisionLabel(division)} notes. Remove them first.`
           : "Can't convert between triplets and straight notes"
       );
       return;

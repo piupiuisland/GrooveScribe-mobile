@@ -19,8 +19,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **832 tests** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                               |
-| `npm run test:e2e`     | Playwright golden-master — **112 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
+| `npm test`             | Vitest unit suite — **839 tests** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                               |
+| `npm run test:e2e`     | Playwright golden-master — **113 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
 | `npm run lint`         | ESLint — **0 errors** (~82 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~296 known errors baseline; changes should be typecheck-**neutral**                                                                       |
 | `npm run knip`         | no unused exports/files                                                                                                                                                      |
@@ -104,7 +104,7 @@ UI; `index.html` (classic editor) is still served and linked from Settings.
 - **Beams & print:** in 2/4 and 4/4 one beam joins two beats (1+2, 3+4), in the editors, songs and
   PDFs (`beamBeats` → engine option `beamBeats`; unset = Groove Scribe's beam per beat). PDFs: A4,
   1.4 cm margins, 4 measures per line (`PRINT_MEASURES_PER_LINE`).
-- **Beats & tempo:** steps per measure = top × grid ÷ bottom (grids 1/8, 1/16, 1/32). Compound meters
+- **Beats & tempo:** steps per measure = top × grid ÷ bottom (grids 1/4, 1/8, 1/16, 1/32; no 1/4 when the bottom is 8: `divisionsFor`, and a meter change moves a 1/4 grid to 1/8). Compound meters
   (6/8, 9/8, 12/8) count dotted quarters: `mainBeats` (2/3/4), "1 la li" counts, BPM shown as ♩.
   (`grooveBpm` / `setTempo` / `bpmText`), click and count-in on the dotted quarter (`playable` sets
   the engine's optional `metronomeBeatQuarters`). The URL `Tempo` stays quarter notes (♩. = 60 is

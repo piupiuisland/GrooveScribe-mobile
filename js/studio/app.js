@@ -20,7 +20,7 @@ import {
   setTempo,
   grooveBpm,
   beatQuarters,
-  DIVISIONS,
+  divisionsFor,
   setFullKit,
   hasTomNotes,
   setDivision,
@@ -184,7 +184,7 @@ function renderMeta() {
     .map((s) => `<option value="${s}"${s === sig ? ' selected' : ''}>${s} time</option>`)
     .join('');
 
-  const divisions = [...DIVISIONS];
+  const divisions = divisionsFor(groove.numBeats, groove.noteValue);
   if (!divisions.includes(groove.timeDivision)) divisions.push(groove.timeDivision);
   $('divisionChips').innerHTML = divisions
     .map(
@@ -275,11 +275,12 @@ function wire() {
   $('divisionChips').addEventListener('click', (event) => {
     const chip = event.target.closest('.chip');
     if (!chip) return;
-    const result = setDivision(groove, Number(chip.dataset.div));
+    const division = Number(chip.dataset.div);
+    const result = setDivision(groove, division);
     if (!result.ok) {
       toast(
         result.reason === 'would-drop-notes'
-          ? 'This groove has notes between the 8ths. Remove them first.'
+          ? `This groove has notes between the ${divisionLabel(division)} notes. Remove them first.`
           : "Can't convert between triplets and straight notes"
       );
       return;
