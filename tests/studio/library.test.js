@@ -200,3 +200,35 @@ describe('memory store', () => {
     expect(store.persistent).toBe(false);
   });
 });
+
+describe('song records', () => {
+  it('creates, summarizes, renames and duplicates songs', async () => {
+    const { createSongRecord, isSong } = await import('../../js/studio/library.js');
+    const song = createSongRecord({ name: '  Wonderwall ', now: 1 });
+    expect(isSong(song)).toBe(true);
+    expect(song).toMatchObject({ kind: 'song', name: 'Wonderwall', folder: null, updatedAt: 1 });
+    expect(song.query).toBeUndefined();
+    expect(summarize(song)).toBe('Song · 80 BPM · 4/4 · 2 measures');
+
+    expect(renameRecord(song, 'Live version', 2)).toMatchObject({
+      name: 'Live version',
+      updatedAt: 2,
+    });
+    const copy = duplicateRecord(song, 3);
+    expect(copy).toMatchObject({ kind: 'song', name: 'Wonderwall (copy)' });
+    expect(copy.id).not.toBe(song.id);
+    expect(copy.song).toEqual(song.song);
+    copy.song.tempo = 120;
+    expect(song.song.tempo).toBe(80); // a real copy
+  });
+
+  it('backs songs up and restores them; unusable songs are skipped', async () => {
+    const { createSongRecord } = await import('../../js/studio/library.js');
+    const song = createSongRecord({ name: 'Song', now: 5 });
+    const broken = { ...createSongRecord({ name: 'Broken', now: 5 }), song: { parts: [] } };
+    const records = [rec('A', 1), song, broken];
+    const restored = parseBackup(JSON.stringify(makeBackup(records, 0)));
+    expect(restored.map((r) => r.name)).toEqual(['A', 'Song']);
+    expect(restored[1]).toEqual(song);
+  });
+});

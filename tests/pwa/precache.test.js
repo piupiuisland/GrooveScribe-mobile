@@ -19,6 +19,7 @@ function precacheUrls() {
 const PAGES = [
   { page: 'index.html', entry: 'js/main.js' },
   { page: 'studio.html', entry: 'js/studio/app.js' },
+  { page: 'song.html', entry: 'js/studio/songApp.js' },
 ];
 
 // Local src/href references in a page, ignoring HTML comments.

@@ -1,0 +1,170 @@
+/* Song editor (song.html): built on studio.css, laid out for wide screens. */
+
+.song-app {
+  max-width: 1280px; /* about twice the phone editor */
+  padding-bottom: calc(env(safe-area-inset-bottom) + 24px); /* no tab bar here */
+}
+
+.back-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 17px;
+}
+
+.song-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.song-main[hidden] {
+  display: none;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.song-head {
+  display: grid;
+  gap: 10px;
+}
+
+.song-settings,
+.part-head,
+.bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.song-info {
+  margin: 0;
+}
+
+.small-play {
+  width: 48px;
+  height: 48px;
+}
+
+.small-play svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ------------------------------------------------------------- the sheet */
+
+.song-sheet {
+  padding: 10px;
+}
+
+.sheet-line {
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+
+.sheet-line:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.sheet-line.selected {
+  background: rgba(58, 155, 138, 0.16);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.sheet-line.playing {
+  background: rgba(95, 208, 143, 0.22);
+}
+
+/* --------------------------------------------------------- part editor */
+
+.part-editor {
+  display: grid;
+  gap: 12px;
+}
+
+.parts-strip,
+.bars-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.part-tab,
+.bars-tab {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  padding: 6px 12px;
+  font-size: 14px;
+  text-align: left;
+}
+
+.part-tab small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.part-tab[aria-selected='true'],
+.bars-tab[aria-selected='true'] {
+  background: var(--raised);
+  border-color: var(--accent);
+}
+
+.part-tab.playing {
+  box-shadow: 0 0 0 2px #5fd08f;
+}
+
+.bars-tab {
+  border-radius: 999px;
+  padding: 4px 12px;
+  color: var(--muted);
+}
+
+.bars-tab[aria-selected='true'] {
+  color: var(--text);
+}
+
+.part-name {
+  flex: 1 1 220px;
+  min-width: 160px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  font-size: 16px;
+}
+
+.danger-pill {
+  color: #ff6b6b;
+}
+
+/* Two measures side by side when there's room for them. */
+@media (min-width: 900px) {
+  .song-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .song-grid .measure:only-child {
+    grid-column: 1;
+  }
+}
+
+/* --------------------------------------------------------- groove picker */
+
+.picker-list {
+  display: grid;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.picker-list button small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}

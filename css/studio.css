@@ -435,6 +435,16 @@ h2 {
   padding: 4px 2px 0;
 }
 
+.lib-new {
+  display: flex;
+  gap: 6px;
+}
+
+.groove-item.is-song .groove-name::before {
+  content: '♫ ';
+  color: var(--accent);
+}
+
 .page-title {
   font-size: 22px;
   font-weight: 600;

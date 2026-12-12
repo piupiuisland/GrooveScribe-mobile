@@ -19,8 +19,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **783 tests** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                               |
-| `npm run test:e2e`     | Playwright golden-master — **102 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
+| `npm test`             | Vitest unit suite — **810 tests** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                               |
+| `npm run test:e2e`     | Playwright golden-master — **109 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
 | `npm run lint`         | ESLint — **0 errors** (~82 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~296 known errors baseline; changes should be typecheck-**neutral**                                                                       |
 | `npm run knip`         | no unused exports/files                                                                                                                                                      |
@@ -126,6 +126,26 @@ query, createdAt, updatedAt}` whose content is the Groove Scribe query; search/f
   `{ measuresPerLine, stretchLast }`; abc2svg returns one `<svg>` per line), footer.
 - `files.js` — share sheet or download; `'needs-tap'` when Safari refuses `navigator.share`
   after the async work, and the app shows a "PDF ready" sheet whose tap shares it.
+- `gridView.js` — the tap-to-edit grid markup, shared by the editor and the song page.
+
+#### Songs (`song.html`, `songApp.js`)
+
+A wide (laptop-first, still usable on a phone) page for whole songs, opened from My Grooves
+(`+ New song`) as `song.html#s=<record id>`; `studio.html#view=library` goes back.
+
+- A song is a library record with `kind: 'song'` and a `song` object instead of `query`
+  (`isSong`, `createSongRecord` in `library.js`; backups carry and validate songs). The groove
+  editor never opens one.
+- `song.js` (pure): a song is **parts** (name, played ×1–×4) of **blocks** of 1–2 measures; each
+  block's notes are a Groove Scribe query, so grooveModel ops work on it. One tempo / meter /
+  note value per song. `writtenGroove` (each part once, for the sheet) and `playedGroove`
+  (with repeats, for playback) join blocks with `concatGrooves`.
+- The sheet: `songSheet.js` renders `writtenGroove` one measure per line, then `songAbc` regroups
+  it: each part starts a line, `perLine` measures per line (4 on a wide screen, 2 in the PDF),
+  `|:`…`:|` around repeated parts, `"^×N"` (3+) and the part name as annotations in the Stickings
+  voice. `sheetLines` predicts which line each measure lands on (click-to-select, playhead).
+- Playback plays the song once (stops on the engine's `'loop'` event) or loops the selected part;
+  the engine's note highlighting is turned off (it maps written, not played, notes).
 - Toms: only T1 (high) and T4 (floor) round-trip through the URL format; mid tom is M4 work.
 
 ### Tests

@@ -33,3 +33,24 @@ export async function shareOrDownload(file) {
   downloadFile(file);
   return 'downloaded';
 }
+
+/**
+ * Show the page's "file ready" sheet (#fileReady); its button is a fresh tap,
+ * which the share sheet needs after slow work. Resolves when it closes.
+ */
+export function askToShare(file) {
+  const dialog = document.getElementById('fileReady');
+  document.getElementById('fileReadyTitle').textContent = file.name;
+  return new Promise((resolve) => {
+    document.getElementById('fileReadyShare').onclick = async () => {
+      dialog.close();
+      try {
+        await navigator.share({ files: [file], title: file.name });
+      } catch {
+        // cancelled
+      }
+    };
+    dialog.addEventListener('close', () => resolve(), { once: true });
+    dialog.showModal();
+  });
+}

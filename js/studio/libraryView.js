@@ -8,6 +8,8 @@ import {
   NO_FOLDER,
   NEW_GROOVE_QUERY,
   createRecord,
+  createSongRecord,
+  isSong,
   duplicateRecord,
   renameRecord,
   moveRecord,
@@ -35,7 +37,9 @@ function escapeHtml(text) {
  * @param {Object} deps
  * @param {*} deps.store                  Groove store (storage.js).
  * @param {() => string|null} deps.currentId  Id of the groove open in the editor.
- * @param {(record: Object) => void} deps.open        Open a record in the editor.
+ * @param {(record: Object) => void} deps.open        Open a groove in the editor.
+ * @param {(record: Object) => void} deps.openSong    Open a song in the song editor.
+ * @param {(record: Object) => Promise<void>} deps.exportPdf  Export a groove or song as a PDF.
  * @param {(record: Object) => void} deps.updated     A record changed (e.g. the open one was renamed).
  * @param {(id: string) => Promise<void>} deps.deleted  A record was deleted.
  * @param {() => Promise<void>} deps.beforeRead  Flush pending editor saves.
@@ -84,7 +88,7 @@ export function createLibraryView(deps) {
   function itemHtml(r, isCurrent) {
     const folderTag = r.folder ? ` · <span class="folder-tag">${escapeHtml(r.folder)}</span>` : '';
     return `
-      <li class="groove-item${isCurrent ? ' is-current' : ''}" data-id="${escapeHtml(r.id)}">
+      <li class="groove-item${isCurrent ? ' is-current' : ''}${isSong(r) ? ' is-song' : ''}" data-id="${escapeHtml(r.id)}">
         <button type="button" class="groove-open" data-action="open">
           <span class="groove-name">${escapeHtml(r.name)}</span>
           <span class="groove-meta">${escapeHtml(summarize(r))}${folderTag}</span>
@@ -107,7 +111,8 @@ export function createLibraryView(deps) {
   async function act(action, record) {
     switch (action) {
       case 'open':
-        deps.open(record);
+        if (isSong(record)) deps.openSong(record);
+        else deps.open(record);
         break;
       case 'rename': {
         const name = prompt('Rename groove', record.name);
@@ -159,6 +164,8 @@ export function createLibraryView(deps) {
   function openActions(record) {
     const sheet = $('grooveActions');
     $('grooveActionsTitle').textContent = record.name;
+    // A share link holds one groove; songs travel by backup for now.
+    sheet.querySelector('button[value="share"]').hidden = isSong(record);
     sheet.dataset.id = record.id;
     sheet.showModal();
   }
@@ -169,6 +176,14 @@ export function createLibraryView(deps) {
     });
     await store.put(record);
     deps.open(record);
+  }
+
+  async function newSongRecord() {
+    const record = createSongRecord({
+      folder: folder !== ALL && folder !== NO_FOLDER ? folder : null,
+    });
+    await store.put(record);
+    deps.openSong(record);
   }
 
   async function importLink() {
@@ -257,6 +272,7 @@ export function createLibraryView(deps) {
   });
 
   $('newGrooveBtn').addEventListener('click', newGroove);
+  $('newSongBtn').addEventListener('click', newSongRecord);
   $('importLinkBtn').addEventListener('click', importLink);
   $('backupBtn').addEventListener('click', backup);
   $('restoreBtn').addEventListener('click', () => $('restoreFile').click());

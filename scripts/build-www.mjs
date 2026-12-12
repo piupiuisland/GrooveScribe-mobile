@@ -18,6 +18,7 @@ const OUT = join(repoRoot, 'www');
 const ITEMS = [
   'index.html',
   'studio.html',
+  'song.html',
   'manifest.webmanifest',
   'service-worker.js',
   'GrooveEmbed.html',

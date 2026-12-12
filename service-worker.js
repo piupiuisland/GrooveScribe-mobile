@@ -16,7 +16,7 @@
 // Bump CACHE_VERSION whenever PRECACHE_URLS changes; old caches are deleted on
 // activate.
 
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const CACHE_NAME = `groove-studio-${CACHE_VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;
 
@@ -24,6 +24,7 @@ const PRECACHE_URLS = [
   './',
   'index.html',
   'studio.html',
+  'song.html',
   'manifest.webmanifest',
   'gscribe_help.html',
   'gscribe_about.html',
@@ -33,6 +34,7 @@ const PRECACHE_URLS = [
   'css/groove_writer_orange.css',
   'css/groove_display_orange.css',
   'css/studio.css',
+  'css/song.css',
   'font-awesome/4.7.0/css/font-awesome.min.css',
   'font-awesome/4.7.0/fonts/fontawesome-webfont.woff2',
   'font-awesome/4.7.0/fonts/fontawesome-webfont.woff',
@@ -83,6 +85,10 @@ const PRECACHE_URLS = [
   'js/studio/pdf.js',
   'js/studio/exportPdf.js',
   'js/studio/files.js',
+  'js/studio/gridView.js',
+  'js/studio/song.js',
+  'js/studio/songApp.js',
+  'js/studio/songSheet.js',
   'js/studio/storage.js',
 
   // Drum sounds. MIDI.js picks ogg or mp3 depending on the browser (Safari: mp3).

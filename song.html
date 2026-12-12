@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!-- Groove Studio song editor: whole songs built from parts, for wide screens.
+     Copyright 2015-2020 Lou Montulli, Mike Johnston (Groove Scribe engine). GPL v2.0, see LICENSE.txt -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Song · Groove Studio</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Groove Studio">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="theme-color" content="#1c1c1e">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/icons/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="images/icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="images/icons/apple-touch-icon-180.png">
+    <link rel="stylesheet" href="css/studio.css">
+    <link rel="stylesheet" href="css/song.css">
+
+    <!-- Groove Scribe engine dependencies (vendored, same as index.html) -->
+    <script src="./MIDI.js/js/MIDI/AudioDetect.js"></script>
+    <script src="./MIDI.js/js/MIDI/LoadPlugin.js"></script>
+    <script src="./MIDI.js/js/MIDI/Plugin.js"></script>
+    <script src="./MIDI.js/js/MIDI/Player.js"></script>
+    <script src="./MIDI.js/inc/DOMLoader.XMLHttp.js"></script>
+    <script src="./MIDI.js/inc/jasmid/stream.js"></script>
+    <script src="./MIDI.js/inc/jasmid/midifile.js"></script>
+    <script src="./MIDI.js/inc/jasmid/replayer.js"></script>
+    <script src="./MIDI.js/inc/Base64.js"></script>
+    <script src="./MIDI.js/inc/base64binary.js"></script>
+    <script src="./js/abc2svg-1.js"></script>
+    <script src="./js/jsmidgen.js"></script>
+    <script src="./js/unmute.js"></script>
+  </head>
+  <body>
+    <div class="app song-app">
+      <header class="topbar">
+        <a class="back-link" href="studio.html#view=library">‹ My Grooves</a>
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="songPdfBtn" aria-label="Export PDF">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="song-main" id="songMain" hidden>
+        <div class="card song-head">
+          <input type="text" id="songName" class="title-input" aria-label="Song name" autocomplete="off">
+          <div class="song-settings">
+            <div class="bpm-input">
+              <button type="button" class="round-btn" id="songTempoDown" aria-label="Slower">−</button>
+              <input type="number" id="songTempo" class="bpm-number" inputmode="numeric" min="30" max="240" step="1" aria-label="Tempo (BPM)">
+              <button type="button" class="round-btn" id="songTempoUp" aria-label="Faster">+</button>
+              <span class="muted">BPM</span>
+            </div>
+            <label class="select"><select id="songTimeSig" aria-label="Time signature"></select></label>
+            <div class="chips" id="songDivision" role="group" aria-label="Note value"></div>
+            <button type="button" class="toggle" id="songClickBtn" aria-pressed="false">Click</button>
+            <button type="button" class="toggle" id="songFullKitBtn" aria-pressed="false">Full kit</button>
+            <span class="spacer"></span>
+            <button type="button" class="toggle" id="loopPartBtn" aria-pressed="false">Loop this part</button>
+            <button type="button" class="play-btn small-play" id="songPlayBtn" aria-label="Play song" disabled>
+              <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+              <svg class="icon-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1" /></svg>
+            </button>
+          </div>
+          <p class="muted small song-info" id="songInfo"></p>
+        </div>
+
+        <div class="card sheet song-sheet" id="songSheet" aria-label="Sheet music: click a line to edit it"></div>
+
+        <div class="card part-editor">
+          <div class="parts-strip" id="partsStrip" role="tablist" aria-label="Parts"></div>
+          <div class="part-head">
+            <input type="text" id="partName" class="part-name" placeholder="Part name (Intro, Verse, Chorus…)" aria-label="Part name" maxlength="40" autocomplete="off">
+            <span class="muted small">Play</span>
+            <div class="chips" id="repeatChips" role="group" aria-label="Times played"></div>
+            <span class="spacer"></span>
+            <button type="button" class="pill" id="movePartUp" aria-label="Move part earlier">←</button>
+            <button type="button" class="pill" id="movePartDown" aria-label="Move part later">→</button>
+            <button type="button" class="pill" id="copyPartBtn">Copy part</button>
+            <button type="button" class="pill danger-pill" id="deletePartBtn">Delete part</button>
+          </div>
+          <div class="bars-strip" id="barsStrip" role="tablist" aria-label="Bars in this part"></div>
+          <div class="grid song-grid" id="songGrid"></div>
+          <div class="bar-actions">
+            <button type="button" class="pill" id="addBarsBtn">+ 2 bars</button>
+            <button type="button" class="pill" id="copyBarsBtn">+ Copy 2 bars</button>
+            <button type="button" class="pill" id="deleteBarsBtn">Delete these bars</button>
+            <span class="spacer"></span>
+            <button type="button" class="pill pill-solid" id="newPartBtn">+ New part</button>
+            <button type="button" class="pill" id="fromGroovesBtn">+ From My Grooves</button>
+          </div>
+        </div>
+      </main>
+
+      <div class="card placeholder" id="songMissing" hidden>
+        <h2>Song not found</h2>
+        <p>It may have been deleted, or it was made on another device. <a href="studio.html#view=library">Back to My Grooves</a></p>
+      </div>
+
+      <dialog class="sheet-dialog" id="groovePicker" aria-labelledby="groovePickerTitle">
+        <form method="dialog">
+          <p class="sheet-title" id="groovePickerTitle">Add a groove as a new part</p>
+          <div class="picker-list" id="pickerList"></div>
+          <button value="cancel" class="cancel">Cancel</button>
+        </form>
+      </dialog>
+
+      <dialog class="sheet-dialog" id="fileReady" aria-labelledby="fileReadyTitle">
+        <form method="dialog">
+          <p class="sheet-title" id="fileReadyTitle">PDF ready</p>
+          <button type="button" id="fileReadyShare">Share PDF</button>
+          <button value="cancel" class="cancel">Cancel</button>
+        </form>
+      </dialog>
+
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    </div>
+
+    <script type="module" src="js/studio/songApp.js"></script>
+  </body>
+</html>

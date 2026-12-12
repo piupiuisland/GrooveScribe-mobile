@@ -5,13 +5,9 @@ import { parseGroove, DEFAULT_GROOVE_QUERY } from '../../js/studio/grooveModel.j
 const latin1 = (bytes) => Array.from(bytes, (b) => String.fromCharCode(b)).join('');
 const fakeJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9]);
 
-function build(title = 'Rock') {
-  return imagePdf(fakeJpeg, {
-    widthPx: 1654,
-    heightPx: 2339,
-    title,
-    date: new Date(Date.UTC(2026, 11, 12, 9, 30, 5)),
-  });
+const page = { jpeg: fakeJpeg, widthPx: 1654, heightPx: 2339 };
+function build(title = 'Rock', pages = [page]) {
+  return imagePdf(pages, { title, date: new Date(Date.UTC(2026, 11, 12, 9, 30, 5)) });
 }
 
 describe('imagePdf', () => {
@@ -36,6 +32,21 @@ describe('imagePdf', () => {
     offsets.forEach((offset, i) => {
       expect(text.slice(offset, offset + `${i + 1} 0 obj`.length)).toBe(`${i + 1} 0 obj`);
     });
+  });
+
+  it('makes one page per image, every object reachable', () => {
+    const text = latin1(build('Song', [page, page, page]));
+    expect(text).toContain('/Type /Pages /Kids [3 0 R 6 0 R 9 0 R] /Count 3');
+    const startxref = Number(text.match(/startxref\n(\d+)\n%%EOF/)[1]);
+    const offsets = [...text.slice(startxref).matchAll(/^(\d{10}) 00000 n $/gm)].map((m) =>
+      Number(m[1])
+    );
+    expect(offsets).toHaveLength(12); // catalog, pages, 3 × (page, image, content), info
+    offsets.forEach((offset, i) => {
+      expect(text.slice(offset, offset + `${i + 1} 0 obj`.length)).toBe(`${i + 1} 0 obj`);
+    });
+    expect(text).toContain('/Info 12 0 R');
+    expect(text).toContain('/Resources << /XObject << /Im0 10 0 R >> >> /Contents 11 0 R');
   });
 
   it('embeds the JPEG bytes unchanged with their exact length', () => {
