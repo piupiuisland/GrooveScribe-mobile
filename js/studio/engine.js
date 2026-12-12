@@ -109,13 +109,17 @@ export class StudioEngine {
     this.gu.midiNoteHasChanged();
   }
 
-  /** Render the groove as sheet music; returns the SVG markup. */
-  renderSvg(gd, width) {
+  /**
+   * Render the groove as sheet music; returns the SVG markup.
+   * options.measuresPerLine: measures on each line (default: the engine's choice).
+   */
+  renderSvg(gd, width, options) {
     this.gu.setGrooveData(gd);
     // The studio shows the title in its own name field, not above the staff.
     const abc = this.gu.createABCFromGrooveData(
       { ...gd, title: '', author: '', comments: '' },
-      width
+      width,
+      options
     );
     const svg = this.gu.renderABCtoSVG(abc).svg;
     if (this.inCountIn) {

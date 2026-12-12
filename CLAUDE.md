@@ -17,15 +17,15 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 ### Verify loop (run after every change; all must stay green)
 
-| Command                | Expectation                                                                                                                                                                 |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **773 tests** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                              |
-| `npm run test:e2e`     | Playwright golden-master — **97 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
-| `npm run lint`         | ESLint — **0 errors** (~82 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                               |
-| `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~296 known errors baseline; changes should be typecheck-**neutral**                                                                      |
-| `npm run knip`         | no unused exports/files                                                                                                                                                     |
-| `npm run format:check` | Prettier clean (`npm run format` to fix)                                                                                                                                    |
-| `npm run check`        | lint + typecheck + format:check + test in one shot                                                                                                                          |
+| Command                | Expectation                                                                                                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`             | Vitest unit suite — **783 tests** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                               |
+| `npm run test:e2e`     | Playwright golden-master — **102 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
+| `npm run lint`         | ESLint — **0 errors** (~82 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                |
+| `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~296 known errors baseline; changes should be typecheck-**neutral**                                                                       |
+| `npm run knip`         | no unused exports/files                                                                                                                                                      |
+| `npm run format:check` | Prettier clean (`npm run format` to fix)                                                                                                                                     |
+| `npm run check`        | lint + typecheck + format:check + test in one shot                                                                                                                           |
 
 Standing rule for all refactoring here: **nothing functional may change** —
 prove it with the golden-master E2E, not by eyeballing.
@@ -119,6 +119,13 @@ query, createdAt, updatedAt}` whose content is the Groove Scribe query; search/f
   (fired before the next loop's MIDI loads); count-in is a separate count-in MIDI loaded first
   (`engine.countInMeasures`, `engine.inCountIn`). Beat pads follow the MIDI clock — the precise
   Web Audio-clock sync is deferred to a later version.
+- `pdf.js` — pure minimal PDF writer: one A4 page that is one JPEG (so any script in a groove
+  name prints without embedding fonts, and no PDF library is bundled).
+- `exportPdf.js` — draws the PDF page on a 200-dpi canvas: name, info line, notation (2 measures
+  per line, short last line not stretched, via `createABCFromGrooveData`'s optional
+  `{ measuresPerLine, stretchLast }`; abc2svg returns one `<svg>` per line), footer.
+- `files.js` — share sheet or download; `'needs-tap'` when Safari refuses `navigator.share`
+  after the async work, and the app shows a "PDF ready" sheet whose tap shares it.
 - Toms: only T1 (high) and T4 (floor) round-trip through the URL format; mid tom is M4 work.
 
 ### Tests

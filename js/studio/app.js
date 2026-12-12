@@ -34,6 +34,7 @@ import { openStore } from './storage.js';
 import { createLibraryView } from './libraryView.js';
 import { StudioEngine } from './engine.js';
 import { createPracticeView } from './practiceView.js';
+import { createPdfExporter } from './exportPdf.js';
 import { registerServiceWorker } from '../pwa.js';
 
 const CURRENT_ID_KEY = 'grooveStudio.currentId';
@@ -382,6 +383,7 @@ function wire() {
   });
 
   $('shareBtn').addEventListener('click', shareLink);
+  $('pdfBtn').addEventListener('click', () => exportRecordPdf(record));
 
   for (const button of document.querySelectorAll('[data-nav]')) {
     button.addEventListener('click', () => showView(button.dataset.nav));
@@ -400,6 +402,43 @@ function wire() {
 
 function shareUrl(query) {
   return `${location.origin}${location.pathname}${query}`;
+}
+
+// ------------------------------------------------------------------ PDF
+
+/** "PDF ready" sheet: its button is a fresh tap, which the share sheet needs. */
+function askToShare(file) {
+  const dialog = $('fileReady');
+  $('fileReadyTitle').textContent = file.name;
+  return new Promise((resolve) => {
+    const share = async () => {
+      dialog.close();
+      try {
+        await navigator.share({ files: [file], title: file.name });
+      } catch {
+        // cancelled
+      }
+    };
+    $('fileReadyShare').onclick = share;
+    dialog.addEventListener('close', () => resolve(), { once: true });
+    dialog.showModal();
+  });
+}
+
+const pdf = createPdfExporter({ engine, toast, askToShare });
+
+/** Export a library record (the open groove or one in My Grooves) as a PDF. */
+async function exportRecordPdf(target) {
+  const button = $('pdfBtn');
+  button.disabled = true;
+  toast('Making PDF…');
+  try {
+    await pdf.exportPdf(parseGroove(target.query), target.name);
+  } finally {
+    button.disabled = false;
+    // The export rendered with the engine; put the editor's notation back.
+    if (!$('view-editor').hidden) renderSheet();
+  }
 }
 
 async function shareLink() {
@@ -470,6 +509,7 @@ async function start() {
     store,
     toast,
     shareUrl,
+    exportPdf: exportRecordPdf,
     currentId: () => record && record.id,
     open: (next) => openRecord(next),
     beforeRead: flushSave,
@@ -520,6 +560,7 @@ window.grooveStudio = {
   get groove() {
     return groove;
   },
+  pdf,
   get record() {
     return record;
   },

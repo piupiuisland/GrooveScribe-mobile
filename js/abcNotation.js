@@ -739,7 +739,8 @@ export function create_ABC_from_snare_HH_kick_arrays(
   notes_per_measure,
   kick_stems_up,
   timeSigTop,
-  timeSigBottom
+  timeSigBottom,
+  measuresPerLine
 ) {
   // convert sticking count symbol to the actual count
   // do this right before ABC output so it can't every get encoded into something that gets saved.
@@ -756,6 +757,8 @@ export function create_ABC_from_snare_HH_kick_arrays(
     // Only put one measure per line for 32nd notes and above because of width issues
     numberOfMeasuresPerLine = 1;
   }
+  // A caller laying out a page (e.g. a PDF) may choose its own line length.
+  if (measuresPerLine > 0) numberOfMeasuresPerLine = measuresPerLine;
 
   if (isTripletDivisionFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom)) {
     return snare_HH_kick_ABC_for_triplets(
@@ -798,9 +801,12 @@ export function create_ABC_from_snare_HH_kick_arrays(
  * @param {Object} gu  The owning GrooveUtils instance (for note/tab helpers).
  * @param {import('./grooveData.js').GrooveData} myGrooveData  The groove to render.
  * @param {number} renderWidth  Target render width in pixels.
+ * @param {{ measuresPerLine?: number, stretchLast?: boolean }} [options]
+ *   measuresPerLine: measures on each line of music (default: the engine's choice);
+ *   stretchLast: false keeps a short last line at its natural width.
  * @returns {string}
  */
-export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
+export function createABCFromGrooveData(gu, myGrooveData, renderWidth, options = {}) {
   var FullNoteStickingArray = scaleNoteArrayToFullSize(
     myGrooveData.sticking_array,
     myGrooveData.numberOfMeasures,
@@ -859,6 +865,12 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
     myGrooveData.noteValue,
     renderWidth
   );
+  // A short last line keeps its natural width instead of being spread out:
+  // abc2svg then stretches it only when it is already 75% full (its default;
+  // it rejects 0).
+  if (options.stretchLast === false) {
+    fullABC = fullABC.replace('%%stretchlast 1\n', '%%stretchlast 0.25\n');
+  }
 
   fullABC += gu.create_ABC_from_snare_HH_kick_arrays(
     FullNoteStickingArray,
@@ -876,7 +888,8 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
     ), // notes_per_measure, We scaled up to 48/32 above
     myGrooveData.kickStemsUp,
     myGrooveData.numBeats,
-    myGrooveData.noteValue
+    myGrooveData.noteValue,
+    options.measuresPerLine
   );
 
   gu.note_mapping_array = create_note_mapping_array_for_highlighting(

@@ -300,6 +300,53 @@ describe('GrooveUtils ABC notation generation', () => {
   });
 
   describe('createABCFromGrooveData (full pipeline: boilerplate + note body)', () => {
+    describe('layout options', () => {
+      const FOUR_BARS =
+        '?TimeSig=4/4&Div=16&Tempo=90&Measures=4' +
+        '&H=' +
+        '|x-x-x-x-x-x-x-x-'.repeat(4) +
+        '|' +
+        '&S=' +
+        '|----o-------o---'.repeat(4) +
+        '|' +
+        '&K=' +
+        '|o-------o-------'.repeat(4) +
+        '|';
+      // Lines of music in the hands voice: bar-line text between line breaks.
+      const handLines = (abc) =>
+        abc.split('V:Hands stem=up\n%%voicemap drum\n')[1].split('V:Feet')[0].trim().split('\n');
+
+      it('by default puts one 16th-note measure on each line', () => {
+        const abc = gu.createABCFromGrooveData(gu.getGrooveDataFromUrlString(FOUR_BARS), 900);
+        expect(handLines(abc)).toHaveLength(4);
+        expect(abc).toContain('%%stretchlast 1\n');
+      });
+
+      it('measuresPerLine sets the measures on each line', () => {
+        const gd = gu.getGrooveDataFromUrlString(FOUR_BARS);
+        expect(handLines(gu.createABCFromGrooveData(gd, 900, { measuresPerLine: 2 }))).toHaveLength(
+          2
+        );
+        expect(handLines(gu.createABCFromGrooveData(gd, 900, { measuresPerLine: 4 }))).toHaveLength(
+          1
+        );
+      });
+
+      it('stretchLast: false keeps a short last line at its natural width', () => {
+        const gd = gu.getGrooveDataFromUrlString(FOUR_BARS);
+        const abc = gu.createABCFromGrooveData(gd, 900, { stretchLast: false });
+        expect(abc).toContain('%%stretchlast 0.25\n');
+        expect(abc).not.toContain('%%stretchlast 1\n');
+      });
+
+      it('changes nothing when no options are given', () => {
+        const gd = gu.getGrooveDataFromUrlString(FOUR_BARS);
+        const plain = gu.createABCFromGrooveData(gd, 900).replace(/%%fullsvg _\d+/, '');
+        const empty = gu.createABCFromGrooveData(gd, 900, {}).replace(/%%fullsvg _\d+/, '');
+        expect(empty).toBe(plain);
+      });
+    });
+
     it('produces an exact snapshot for a canonical straight 4/4 16th-note groove', () => {
       const gd = gu.getGrooveDataFromUrlString(
         '?TimeSig=4/4&Div=16&Tempo=90&Measures=1&H=|xxxxxxxxxxxxxxxx|&S=|----o-------o---|&K=|o-------o-------|'

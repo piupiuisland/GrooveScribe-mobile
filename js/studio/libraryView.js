@@ -20,6 +20,7 @@ import {
   parseBackup,
   mergeBackup,
 } from './library.js';
+import { shareOrDownload, downloadFile } from './files.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -128,6 +129,9 @@ export function createLibraryView(deps) {
       case 'share':
         await shareText(record.name, deps.shareUrl(record.query));
         break;
+      case 'pdf':
+        await deps.exportPdf(record);
+        break;
       case 'delete':
         if (!confirm(`Delete “${record.name}”? This can’t be undone.`)) return;
         await store.delete(record.id);
@@ -193,22 +197,9 @@ export function createLibraryView(deps) {
     const name = backupFileName();
     const file = new File([json], name, { type: 'application/json' });
     // iOS: the share sheet offers "Save to Files", AirDrop, Mail, ….
-    if (navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: name });
-        return;
-      } catch (error) {
-        if (error?.name === 'AbortError') return;
-      }
-    }
-    const url = URL.createObjectURL(file);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    const result = await shareOrDownload(file);
+    if (result === 'shared' || result === 'cancelled') return;
+    if (result === 'needs-tap') downloadFile(file);
     toast(`Saved ${all.length} groove${all.length === 1 ? '' : 's'} to ${name}`);
   }
 

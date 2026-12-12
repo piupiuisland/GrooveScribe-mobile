@@ -16,7 +16,7 @@
 // Bump CACHE_VERSION whenever PRECACHE_URLS changes; old caches are deleted on
 // activate.
 
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const CACHE_NAME = `groove-studio-${CACHE_VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;
 
@@ -80,6 +80,9 @@ const PRECACHE_URLS = [
   'js/studio/libraryView.js',
   'js/studio/practice.js',
   'js/studio/practiceView.js',
+  'js/studio/pdf.js',
+  'js/studio/exportPdf.js',
+  'js/studio/files.js',
   'js/studio/storage.js',
 
   // Drum sounds. MIDI.js picks ogg or mp3 depending on the browser (Safari: mp3).
