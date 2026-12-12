@@ -15,6 +15,10 @@
   --kick: #c4884a;
   --tom1: #9372c9;
   --floorTom: #c46f92;
+  --tom2: #a77fc0;
+  --tom3: #b677a9;
+  --crash: #d9b44a;
+  --ride: #6fa3c4;
   --playhead: rgba(255, 255, 255, 0.16);
   --radius: 14px;
   --tabbar-h: 58px;
@@ -407,6 +411,19 @@ h2 {
 }
 [data-lane='floorTom'] {
   --lane-color: var(--floorTom);
+}
+[data-lane='tom2'] {
+  --lane-color: var(--tom2);
+}
+[data-lane='tom3'] {
+  --lane-color: var(--tom3);
+}
+[data-lane='crashL'],
+[data-lane='crashR'] {
+  --lane-color: var(--crash);
+}
+[data-lane='ride'] {
+  --lane-color: var(--ride);
 }
 
 .count.playing {

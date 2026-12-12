@@ -795,6 +795,18 @@ export function create_ABC_from_snare_HH_kick_arrays(
   }
 }
 
+// Note heads for the left / right crash lanes: above the staff, left crash
+// where the hi-hat line's crash prints, right crash one step lower.
+var CRASH_ABC_MAPS =
+  "%%map drum ^a' heads=Xhead print=c'   % Crash left\n" +
+  "%%map drum ^b' heads=Xhead print=b    % Crash right\n";
+
+function usedCrashLanes(myGrooveData) {
+  return (myGrooveData.crashes_array || []).filter(function (lane) {
+    return lane.some(Boolean);
+  });
+}
+
 /**
  * Build the complete ABC-notation source for a groove.
  *
@@ -847,6 +859,21 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth, options =
     );
   }
 
+  // Crash lanes join the tom lanes (same voice) only when they hold notes, so
+  // grooves without them produce exactly the ABC they always did.
+  var crashLanes = usedCrashLanes(myGrooveData);
+  crashLanes.forEach(function (lane) {
+    FullNoteTomsArray.push(
+      scaleNoteArrayToFullSize(
+        lane,
+        myGrooveData.numberOfMeasures,
+        myGrooveData.notesPerMeasure,
+        myGrooveData.numBeats,
+        myGrooveData.noteValue
+      )
+    );
+  });
+
   var is_triplet_division = isTripletDivisionFromNotesPerMeasure(
     myGrooveData.notesPerMeasure,
     myGrooveData.numBeats,
@@ -871,6 +898,7 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth, options =
   if (options.stretchLast === false) {
     fullABC = fullABC.replace('%%stretchlast 1\n', '%%stretchlast 0.25\n');
   }
+  if (crashLanes.length) fullABC += CRASH_ABC_MAPS;
 
   fullABC += gu.create_ABC_from_snare_HH_kick_arrays(
     FullNoteStickingArray,

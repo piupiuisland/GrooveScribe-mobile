@@ -35,6 +35,11 @@ export const constant_ABC_T2_Normal = 'd';
 export const constant_ABC_T3_Normal = 'B';
 export const constant_ABC_T4_Normal = 'A';
 export const constant_NUMBER_OF_TOMS = 4;
+// Left / right crash: their own lanes (URL C1 / C2), so a crash can sound
+// with the hi-hat. Printed above the staff like the hi-hat line's crash.
+export const constant_ABC_CRASH_LEFT = "^a'";
+export const constant_ABC_CRASH_RIGHT = "^b'";
+export const constant_NUMBER_OF_CRASHES = 2;
 export const constant_ABC_OFF = false;
 export const constant_OUR_MIDI_VELOCITY_NORMAL = 85;
 export const constant_OUR_MIDI_VELOCITY_ACCENT = 120;
@@ -64,6 +69,8 @@ export const constant_OUR_MIDI_TOM1_NORMAL = 48;
 export const constant_OUR_MIDI_TOM2_NORMAL = 47;
 export const constant_OUR_MIDI_TOM3_NORMAL = 45;
 export const constant_OUR_MIDI_TOM4_NORMAL = 43;
+export const constant_OUR_MIDI_CRASH_LEFT = 57;
+export const constant_OUR_MIDI_CRASH_RIGHT = 55;
 
 // Grid note "on" colors. The gridState readers compare each cell's rendered
 // color against these to recover its state; the note setters paint the matching

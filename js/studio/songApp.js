@@ -32,7 +32,7 @@ import {
   sheetLines,
 } from './song.js';
 import {
-  LANES,
+  SONG_LANES,
   TIME_SIGNATURES,
   divisionLabel,
   parseGroove,
@@ -50,7 +50,8 @@ import { askToShare } from './files.js';
 import { registerServiceWorker } from '../pwa.js';
 
 const UNSAVED_KEY = 'grooveStudio.unsavedSong';
-const FULL_KIT_KEY = 'grooveStudio.fullKit';
+// The song page shows the whole kit unless turned off (its own setting).
+const FULL_KIT_KEY = 'grooveStudio.songFullKit';
 const SAVE_DELAY_MS = 400;
 
 const $ = (id) => document.getElementById(id);
@@ -62,7 +63,7 @@ let record = null;
 let song = null;
 let part = 0; // selected part
 let block = 0; // selected block (2 bars) in that part
-let fullKit = localStorage.getItem(FULL_KIT_KEY) === '1';
+let fullKit = localStorage.getItem(FULL_KIT_KEY) !== '0';
 let loopPart = false; // play only the selected part, over and over
 let playing = null; // what is playing: { part: index } or { part: null } for the song
 let lineOf = []; // sheet line of each written measure
@@ -265,6 +266,7 @@ function renderGrid() {
   const first = measureIndexOf(song, part, block);
   $('songGrid').innerHTML = gridHtml(currentGroove(), {
     measureLabel: (m) => `Bar ${first + m + 1}`,
+    lanes: SONG_LANES,
   });
 }
 
@@ -409,7 +411,7 @@ function wireSettings() {
   $('songFullKitBtn').addEventListener('click', () => {
     const anyToms = song.parts.some((p) => p.blocks.some((b) => hasTomNotes(parseGroove(b.query))));
     if (fullKit && anyToms) {
-      toast('Remove the tom notes first to hide the toms');
+      toast('Remove the tom and crash notes first to hide them');
       return;
     }
     fullKit = !fullKit;
@@ -503,7 +505,7 @@ function wire() {
     const gd = currentGroove();
     toggleCell(
       gd,
-      LANES.find((l) => l.id === cell.dataset.lane),
+      SONG_LANES.find((l) => l.id === cell.dataset.lane),
       Number(cell.dataset.index)
     );
     setBlockGroove(song, part, block, gd);

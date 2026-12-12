@@ -180,6 +180,46 @@ test('the song page works on a phone too', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test('the song editor has the whole kit: crashes, ride and four toms', async ({ page }) => {
+  const errors = await newSong(page);
+  const rows = page
+    .locator('#songGrid .measure')
+    .first()
+    .locator('.grid-row[data-lane] .lane-label');
+  await expect(rows).toHaveText([
+    'Crash L',
+    'Crash R',
+    'Ride',
+    'Hi-hat',
+    'Snare',
+    'Kick',
+    'Tom 1',
+    'Tom 2',
+    'Tom 3',
+    'Floor tom',
+  ]);
+  await cell(page, 'crashL', 0).click();
+  await cell(page, 'hh', 0).click();
+  await cell(page, 'ride', 2).click();
+  await cell(page, 'crashR', 8).click();
+  await cell(page, 'tom3', 6).click();
+  await expect(cell(page, 'crashL', 0)).toHaveClass(/\bon\b/);
+  const query = new URLSearchParams((await song(page)).parts[0].blocks[0].query);
+  expect(query.get('C1')).toBe('|x-------|--------|');
+  expect(query.get('C2')).toBe('|--------|x-------|');
+  expect(query.get('H')).toBe('|x-r-----|--------|');
+  expect(query.get('T3')).toBe('|------o-|--------|');
+  // The sheet shows the crash and tom notes.
+  await expect(page.locator('#songSheet svg').first()).toBeVisible();
+  // The new drum sounds are in the sound font.
+  const sounds = await page.evaluate(async () => {
+    const g = window.MIDI?.Soundfont?.gunshot;
+    return g ? ['A2', 'B2', 'G3', 'A3'].map((k) => (g[k] || '').startsWith('data:audio')) : null;
+  });
+  if (sounds) expect(sounds).toEqual([true, true, true, true]);
+  expect(errors).toEqual([]);
+});
+
 test('a missing song says so', async ({ page }) => {
   await page.goto('/song.html#s=nope');
   await expect(page.locator('#songMissing')).toBeVisible();

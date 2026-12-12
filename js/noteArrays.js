@@ -3,6 +3,8 @@
 // grooves, and note-mapping/sticking-count helpers. GrooveUtils delegates here.
 
 import {
+  constant_ABC_CRASH_LEFT,
+  constant_ABC_CRASH_RIGHT,
   constant_ABC_HH_Accent,
   constant_ABC_HH_Close,
   constant_ABC_HH_Cow_Bell,
@@ -137,6 +139,10 @@ function tablatureToABCNotationPerNote(drumType, tablatureChar) {
         case 'T4':
           return constant_ABC_T4_Normal;
         //break;
+        case 'C1':
+          return constant_ABC_CRASH_LEFT;
+        case 'C2':
+          return constant_ABC_CRASH_RIGHT;
         default:
           break;
       }
@@ -252,6 +258,8 @@ function abcNotationToTablaturePerNote(drumType, abcChar) {
       tabChar = 'X';
       break;
     case constant_ABC_KI_Splash:
+    case constant_ABC_CRASH_LEFT:
+    case constant_ABC_CRASH_RIGHT:
       tabChar = 'x';
       break;
     case constant_ABC_OFF:

@@ -260,18 +260,38 @@ describe('GrooveUtils URL serialization (extended)', () => {
       }
     });
 
-    // Quirk: only T1 and T4 are ever re-serialized by getUrlStringFromGrooveData,
-    // even if showToms became true because of a T2/T3 param. T2/T3 data is
-    // effectively unrecoverable from a round trip today.
-    it('re-serializes only T1 and T4, never T2/T3, even when showToms is true', () => {
+    // T1 and T4 are always written with the toms; T2/T3 only when they hold
+    // notes, so links that never used them keep their exact form.
+    it('round-trips T2/T3 when they have notes, in T1..T4 order', () => {
       const gd = gu.getGrooveDataFromUrlString(
         '?TimeSig=4/4&Div=16&T1=|o---------------|&T2=|o---------------|&T3=|o---------------|&T4=|o---------------|'
       );
       const out = gu.getUrlStringFromGrooveData(gd);
-      expect(out).toContain('T1=|o---------------|');
-      expect(out).toContain('T4=|o---------------|');
+      expect(out).toContain(
+        '&T1=|o---------------|&T2=|o---------------|&T3=|o---------------|&T4=|o---------------|'
+      );
+    });
+
+    it('leaves empty T2/T3 out of the URL', () => {
+      const gd = gu.getGrooveDataFromUrlString('?TimeSig=4/4&Div=16&T1=|o---------------|');
+      const out = gu.getUrlStringFromGrooveData(gd);
+      expect(out).toContain('&T1=|o---------------|&T4=|----------------|');
       expect(out).not.toContain('T2=');
       expect(out).not.toContain('T3=');
+    });
+
+    it('round-trips the left / right crash lanes (C1, C2) only when used', () => {
+      const gd = gu.getGrooveDataFromUrlString(
+        '?TimeSig=4/4&Div=8&H=|-xxxxxxx|&C1=|x-------|&C2=|----x---|'
+      );
+      expect(gd.crashes_array[0][0]).toBe("^a'");
+      expect(gd.crashes_array[1][4]).toBe("^b'");
+      const out = gu.getUrlStringFromGrooveData(gd);
+      expect(out).toContain('&C1=|x-------|&C2=|----x---|');
+      const plain = gu.getUrlStringFromGrooveData(
+        gu.getGrooveDataFromUrlString('?TimeSig=4/4&Div=8')
+      );
+      expect(plain).not.toContain('C1=');
     });
 
     it('is not written to the URL at all when showToms is false', () => {

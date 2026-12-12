@@ -1,10 +1,10 @@
 // The tap-to-edit note grid (HTML only), shared by the editor and the song page.
 
-import { LANES, beatLabels, cellState } from './grooveModel.js';
+import { LANES, beatLabels, cellState, laneHasNotes } from './grooveModel.js';
 
-/** Lanes to show: the toms only with the full kit (or when they hold notes). */
-function visibleLanes(gd) {
-  return LANES.filter((lane) => gd.showToms || !lane.fullKit);
+/** Lanes to show: full-kit lanes only with the full kit or when they hold notes. */
+function visibleLanes(gd, lanes) {
+  return lanes.filter((lane) => !lane.fullKit || gd.showToms || laneHasNotes(gd, lane));
 }
 
 /**
@@ -12,12 +12,13 @@ function visibleLanes(gd) {
  * row of `.cell` buttons per lane. Cells carry data-lane / data-index (the slot
  * in the groove) and data-col (for the playhead).
  * @param {import('../grooveData.js').GrooveData} gd
- * @param {{ measureLabel?: (m: number) => string }} [options]
+ * @param {{ measureLabel?: (m: number) => string, lanes?: import('./grooveModel.js').Lane[] }} [options]
+ *   `lanes`: the rows to offer (default: the groove editor's).
  */
-export function gridHtml(gd, { measureLabel } = {}) {
+export function gridHtml(gd, { measureLabel, lanes: allLanes = LANES } = {}) {
   const labels = beatLabels(gd);
   const perMeasure = gd.notesPerMeasure;
-  const lanes = visibleLanes(gd);
+  const lanes = visibleLanes(gd, allLanes);
   const label = measureLabel ?? ((m) => (gd.numberOfMeasures > 1 ? `Measure ${m + 1}` : ''));
   let html = '';
   for (let m = 0; m < gd.numberOfMeasures; m++) {
