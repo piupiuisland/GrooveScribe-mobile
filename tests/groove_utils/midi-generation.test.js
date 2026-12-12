@@ -389,4 +389,30 @@ describe('GrooveUtils MIDI generation', () => {
       expect(cb.doesMidiDataNeedRefresh(gu)).toBe(false);
     });
   });
+
+  describe('mid toms and crash lanes', () => {
+    // note-on events on channel 10 (0x99) in the decoded MIDI bytes
+    function notesOn(url) {
+      const bytes = atob(url.slice('data:audio/midi;base64,'.length));
+      const notes = new Set();
+      for (let i = 0; i + 1 < bytes.length; i++) {
+        if (bytes.charCodeAt(i) === 0x99) notes.add(bytes.charCodeAt(i + 1));
+      }
+      return notes;
+    }
+
+    it('plays T2 / T3 as MIDI 47 / 45 and the left / right crash as 57 / 55', () => {
+      const gd = grooveFromUrl(
+        '?TimeSig=4/4&Div=8&Measures=1&H=|-xxxxxxx|&T2=|--o-----|&T3=|---o----|&C1=|x-------|&C2=|----x---|'
+      );
+      const notes = notesOn(gu.create_MIDIURLFromGrooveData(gd, 0));
+      for (const n of [47, 45, 57, 55]) expect(notes.has(n)).toBe(true);
+    });
+
+    it('adds nothing for a groove without crash notes', () => {
+      const gd = grooveFromUrl('?TimeSig=4/4&Div=8&Measures=1&H=|xxxxxxxx|');
+      const notes = notesOn(gu.create_MIDIURLFromGrooveData(gd, 0));
+      expect(notes.has(57) || notes.has(55)).toBe(false);
+    });
+  });
 });

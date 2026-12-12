@@ -109,6 +109,9 @@ test('imports a Groove Scribe link with articulations and toms', async ({ page }
   await page.locator('#fullKitBtn').tap();
   await expect(page.locator('#toast')).toContainText('tom notes');
   await expect(page.locator('.grid-row[data-lane="floorTom"]')).toBeVisible();
+  // Full kit: Tom 1, Tom 2, Floor tom.
+  await cell(page, 'tom2', 9).tap();
+  expect(params(page).get('T2')).toBe('|---------o------|');
   // Unrelated edits keep the articulations.
   await cell(page, 'kick', 15).tap();
   expect(params(page).get('H')).toBe('|x-x-X-x-x-x-o-x-|');

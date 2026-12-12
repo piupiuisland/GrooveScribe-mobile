@@ -5,7 +5,11 @@
 // its instance flags through the parse function's `config` argument.
 
 import { createGrooveData } from './grooveData.js';
-import { constant_DEFAULT_TEMPO, constant_MAX_MEASURES } from './constants.js';
+import {
+  constant_DEFAULT_TEMPO,
+  constant_MAX_MEASURES,
+  constant_NUMBER_OF_CRASHES,
+} from './constants.js';
 import { parseTimeSigString, calc_notes_per_measure } from './musicMath.js';
 import {
   noteArraysFromURLData,
@@ -148,6 +152,25 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
     );
   }
 
+  // Left / right crash lanes (C1, C2): Groove Studio's song editor writes them.
+  myGrooveData.crashes_array = [];
+  for (i = 0; i < constant_NUMBER_OF_CRASHES; i++) {
+    var Crash_string =
+      getQueryVariableFromString('C' + (i + 1), false, encodedURLData) ||
+      GetDefaultTomGroove(
+        myGrooveData.notesPerMeasure,
+        myGrooveData.numBeats,
+        myGrooveData.noteValue,
+        myGrooveData.numberOfMeasures
+      );
+    myGrooveData.crashes_array[i] = noteArraysFromURLData(
+      'C' + (i + 1),
+      Crash_string,
+      myGrooveData.notesPerMeasure,
+      myGrooveData.numberOfMeasures
+    );
+  }
+
   myGrooveData.sticking_array = noteArraysFromURLData(
     'Stickings',
     Stickings_string,
@@ -260,6 +283,17 @@ export function getUrlStringFromGrooveData(myGrooveData, url_destination) {
 
   // notes
   var total_notes = myGrooveData.notesPerMeasure * myGrooveData.numberOfMeasures;
+  // A lane older links never carry (mid toms, crashes): written only when it
+  // has notes, so every existing groove keeps its exact URL.
+  var optionalTabLine = function (name, array) {
+    if (!array || !array.some(Boolean)) return '';
+    return (
+      '&' +
+      name +
+      '=|' +
+      tabLineFromAbcNoteArray(name, array, true, true, total_notes, myGrooveData.notesPerMeasure)
+    );
+  };
   var HH =
     '&H=|' +
     tabLineFromAbcNoteArray(
@@ -315,8 +349,12 @@ export function getUrlStringFromGrooveData(myGrooveData, url_destination) {
         total_notes,
         myGrooveData.notesPerMeasure
       );
-    fullURL += Tom1 + Tom4;
+    fullURL += Tom1 + optionalTabLine('T2', myGrooveData.toms_array[1]);
+    fullURL += optionalTabLine('T3', myGrooveData.toms_array[2]) + Tom4;
   }
+  (myGrooveData.crashes_array || []).forEach(function (crash, c) {
+    fullURL += optionalTabLine('C' + (c + 1), crash);
+  });
 
   // only add if we need them.  // they are long and ugly. :)
   if (myGrooveData.showStickings) {

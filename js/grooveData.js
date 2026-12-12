@@ -63,6 +63,7 @@ const EMPTY_NOTE_ARRAY = [
  * @property {Array<string|boolean>} snare_array   Snare lane; each slot is an ABC token or false.
  * @property {Array<string|boolean>} kick_array    Kick lane; each slot is an ABC token or false.
  * @property {Array<Array<string|boolean>>} toms_array  Four tom lanes (T1–T4), index 0-based.
+ * @property {Array<Array<string|boolean>>} [crashes_array]  Left / right crash lanes (C1, C2); absent in older data.
  * @property {boolean} showToms        Whether the tom lanes are displayed.
  * @property {boolean} showStickings   Whether the sticking lane is displayed.
  * @property {string} title            Groove title.
@@ -105,6 +106,7 @@ export function createGrooveData(config = {}) {
       EMPTY_NOTE_ARRAY.slice(0),
       EMPTY_NOTE_ARRAY.slice(0),
     ],
+    crashes_array: [EMPTY_NOTE_ARRAY.slice(0), EMPTY_NOTE_ARRAY.slice(0)],
     showToms: false,
     showStickings: false,
     title: '',

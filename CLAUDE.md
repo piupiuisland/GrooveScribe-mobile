@@ -19,8 +19,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **810 tests** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                               |
-| `npm run test:e2e`     | Playwright golden-master — **109 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
+| `npm test`             | Vitest unit suite — **821 tests** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                               |
+| `npm run test:e2e`     | Playwright golden-master — **110 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
 | `npm run lint`         | ESLint — **0 errors** (~82 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~296 known errors baseline; changes should be typecheck-**neutral**                                                                       |
 | `npm run knip`         | no unused exports/files                                                                                                                                                      |
@@ -146,7 +146,12 @@ A wide (laptop-first, still usable on a phone) page for whole songs, opened from
   voice. `sheetLines` predicts which line each measure lands on (click-to-select, playhead).
 - Playback plays the song once (stops on the engine's `'loop'` event) or loops the selected part;
   the engine's note highlighting is turned off (it maps written, not played, notes).
-- Toms: only T1 (high) and T4 (floor) round-trip through the URL format; mid tom is M4 work.
+- The song editor's grid is the whole kit (`SONG_LANES`): Crash L / Crash R (own lanes, URL `C1` /
+  `C2`, `grooveData.crashes_array`, MIDI 57 / 55), Ride (shares the hi-hat line: `only` / `yields`),
+  hi-hat, snare, kick, Tom 1–3, Floor tom. The groove editor's Full kit is Tom 1, Tom 2, Floor tom.
+  T2/T3 and C1/C2 are written to the URL only when they hold notes, and the crash lanes join the
+  ABC/MIDI only then, so existing grooves render byte-identically. Sample credits:
+  `soundfont/NewDrumSamples/CREDITS.md`.
 
 ### Tests
 

@@ -196,6 +196,7 @@ export function insertGroove(song, p, source, label = '') {
     kick_array: source.kick_array.slice(),
     sticking_array: source.sticking_array.slice(),
     toms_array: source.toms_array.map((a) => a.slice()),
+    crashes_array: source.crashes_array?.map((a) => a.slice()),
   };
   const converted = setDivision(gd, song.division);
   if (!converted.ok) return { ok: false, reason: converted.reason };

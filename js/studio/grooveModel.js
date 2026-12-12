@@ -17,7 +17,12 @@ import {
   constant_ABC_SN_Normal,
   constant_ABC_KI_Normal,
   constant_ABC_T1_Normal,
+  constant_ABC_T2_Normal,
+  constant_ABC_T3_Normal,
   constant_ABC_T4_Normal,
+  constant_ABC_CRASH_LEFT,
+  constant_ABC_CRASH_RIGHT,
+  constant_ABC_HH_Ride,
   constant_MAX_MEASURES,
 } from '../constants.js';
 
@@ -26,55 +31,87 @@ import {
  * @typedef {Object} Lane
  * @property {string} id
  * @property {string} label
- * @property {string} tab        URL tab line name (H, S, K, T1, T4).
+ * @property {string} tab        URL tab line name (H, S, K, T1–T4, C1, C2).
  * @property {string} token      ABC token a tap writes.
  * @property {boolean} fullKit   Only shown when "Full kit" is on.
  * @property {string} [key]      GrooveData array property (hi-hat/snare/kick).
  * @property {number} [tom]      Index into GrooveData.toms_array.
+ * @property {number} [crash]    Index into GrooveData.crashes_array.
+ * @property {boolean} [only]    Shows only its own token (a lane sharing the
+ *   hi-hat line, e.g. ride); tapping a cell holding another note replaces it.
+ * @property {string[]} [yields] Tokens another lane on the same line shows.
  */
 
-/** @type {Lane[]} */
-export const LANES = [
+const HIHAT = {
+  id: 'hh',
+  label: 'Hi-hat',
+  tab: 'H',
+  key: 'hh_array',
+  token: constant_ABC_HH_Normal,
+  fullKit: false,
+};
+const SNARE = {
+  id: 'snare',
+  label: 'Snare',
+  tab: 'S',
+  key: 'snare_array',
+  token: constant_ABC_SN_Normal,
+  fullKit: false,
+};
+const KICK = {
+  id: 'kick',
+  label: 'Kick',
+  tab: 'K',
+  key: 'kick_array',
+  token: constant_ABC_KI_Normal,
+  fullKit: false,
+};
+const tomLane = (id, label, tom, token) => ({
+  id,
+  label,
+  tab: `T${tom + 1}`,
+  tom,
+  token,
+  fullKit: true,
+});
+const TOM1 = tomLane('tom1', 'Tom 1', 0, constant_ABC_T1_Normal);
+const TOM2 = tomLane('tom2', 'Tom 2', 1, constant_ABC_T2_Normal);
+const TOM3 = tomLane('tom3', 'Tom 3', 2, constant_ABC_T3_Normal);
+const FLOOR_TOM = tomLane('floorTom', 'Floor tom', 3, constant_ABC_T4_Normal);
+
+/** The groove editor's rows. @type {Lane[]} */
+export const LANES = [HIHAT, SNARE, KICK, TOM1, TOM2, FLOOR_TOM];
+
+/**
+ * The song editor's rows: the whole kit. Ride shares the hi-hat line (the
+ * right hand plays one or the other); the crashes have their own lanes, so a
+ * crash can land with the hi-hat. @type {Lane[]}
+ */
+export const SONG_LANES = [
   {
-    id: 'hh',
-    label: 'Hi-hat',
-    tab: 'H',
-    key: 'hh_array',
-    token: constant_ABC_HH_Normal,
-    fullKit: false,
-  },
-  {
-    id: 'snare',
-    label: 'Snare',
-    tab: 'S',
-    key: 'snare_array',
-    token: constant_ABC_SN_Normal,
-    fullKit: false,
-  },
-  {
-    id: 'kick',
-    label: 'Kick',
-    tab: 'K',
-    key: 'kick_array',
-    token: constant_ABC_KI_Normal,
-    fullKit: false,
-  },
-  {
-    id: 'tom1',
-    label: 'High tom',
-    tab: 'T1',
-    tom: 0,
-    token: constant_ABC_T1_Normal,
+    id: 'crashL',
+    label: 'Crash L',
+    tab: 'C1',
+    crash: 0,
+    token: constant_ABC_CRASH_LEFT,
     fullKit: true,
   },
   {
-    id: 'floorTom',
-    label: 'Floor tom',
-    tab: 'T4',
-    tom: 3,
-    token: constant_ABC_T4_Normal,
+    id: 'crashR',
+    label: 'Crash R',
+    tab: 'C2',
+    crash: 1,
+    token: constant_ABC_CRASH_RIGHT,
     fullKit: true,
   },
+  { ...HIHAT, id: 'ride', label: 'Ride', token: constant_ABC_HH_Ride, fullKit: true, only: true },
+  { ...HIHAT, yields: [constant_ABC_HH_Ride] },
+  SNARE,
+  KICK,
+  TOM1,
+  TOM2,
+  TOM3,
+  FLOOR_TOM,
 ];
 
 export const DEFAULT_GROOVE_QUERY =
@@ -89,12 +126,27 @@ export const TIME_SIGNATURES = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'
 // Every note lane in a GrooveData, including the ones the studio does not show
 // (mid toms, stickings), so whole-groove operations keep the lanes aligned.
 function allArrays(gd) {
-  return [gd.hh_array, gd.snare_array, gd.kick_array, ...gd.toms_array, gd.sticking_array];
+  return [
+    gd.hh_array,
+    gd.snare_array,
+    gd.kick_array,
+    ...gd.toms_array,
+    ...crashLanes(gd),
+    gd.sticking_array,
+  ];
+}
+
+/** The groove's crash lanes, added (empty) when it has none yet. */
+function crashLanes(gd) {
+  if (!gd.crashes_array) {
+    gd.crashes_array = [0, 1].map(() => new Array(totalNotes(gd)).fill(false));
+  }
+  return gd.crashes_array;
 }
 
 // Lanes whose notes the user can see; losing any of these needs consent.
 function audibleArrays(gd) {
-  const arrays = [gd.hh_array, gd.snare_array, gd.kick_array, ...gd.toms_array];
+  const arrays = [gd.hh_array, gd.snare_array, gd.kick_array, ...gd.toms_array, ...crashLanes(gd)];
   if (gd.showStickings) arrays.push(gd.sticking_array);
   return arrays;
 }
@@ -116,7 +168,13 @@ export function grooveToQuery(gd) {
 }
 
 function laneArray(gd, lane) {
+  if (lane.crash !== undefined) return crashLanes(gd)[lane.crash];
   return lane.tom === undefined ? gd[lane.key] : gd.toms_array[lane.tom];
+}
+
+/** Whether a lane has any note of its own (see cellState). */
+export function laneHasNotes(gd, lane) {
+  return laneArray(gd, lane).some((_, i) => cellState(gd, lane, i).kind !== 'off');
 }
 
 function hasNotes(array) {
@@ -135,6 +193,7 @@ export function cellState(gd, lane, index) {
   const token = laneArray(gd, lane)[index];
   if (!token) return { kind: 'off', glyph: '' };
   if (token === lane.token) return { kind: 'on', glyph: '' };
+  if (lane.only || lane.yields?.includes(token)) return { kind: 'off', glyph: '' };
   return { kind: 'alt', glyph: articulationGlyph(lane, token) };
 }
 
@@ -159,11 +218,15 @@ function articulationGlyph(lane, token) {
   return GLYPHS[tab] || tab;
 }
 
-/** Tap: an empty cell gets the lane's plain note; any note is removed. */
+/**
+ * Tap: an empty cell gets the lane's plain note; a note the cell shows is
+ * removed. A cell whose slot holds another lane's note (hi-hat vs ride) takes
+ * this lane's note instead.
+ */
 export function toggleCell(gd, lane, index) {
   const array = laneArray(gd, lane);
-  array[index] = array[index] ? false : lane.token;
-  if (lane.tom !== undefined && array[index]) gd.showToms = true;
+  array[index] = cellState(gd, lane, index).kind === 'off' ? lane.token : false;
+  if (lane.fullKit && array[index]) gd.showToms = true;
 }
 
 export function clearGroove(gd) {
@@ -178,8 +241,9 @@ export function setTempo(gd, bpm) {
   return gd.tempo;
 }
 
+/** Notes on the tom or crash lanes, which keep the full kit shown. */
 export function hasTomNotes(gd) {
-  return gd.toms_array.some(hasNotes);
+  return gd.toms_array.some(hasNotes) || crashLanes(gd).some(hasNotes);
 }
 
 /** Show/hide the tom lanes; they stay shown while any tom has notes. */
@@ -336,6 +400,7 @@ export function sliceMeasures(gd, from, count) {
     kick_array: slice(gd.kick_array),
     sticking_array: slice(gd.sticking_array),
     toms_array: gd.toms_array.map(slice),
+    crashes_array: crashLanes(gd).map(slice),
   };
 }
 
@@ -355,6 +420,7 @@ export function concatGrooves(grooves) {
     kick_array: join((gd) => gd.kick_array),
     sticking_array: join((gd) => gd.sticking_array),
     toms_array: first.toms_array.map((_, t) => join((gd) => gd.toms_array[t])),
+    crashes_array: [0, 1].map((c) => join((gd) => crashLanes(gd)[c])),
     showToms: grooves.some((gd) => gd.showToms),
   };
 }

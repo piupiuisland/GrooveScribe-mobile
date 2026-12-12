@@ -300,6 +300,29 @@ describe('GrooveUtils ABC notation generation', () => {
   });
 
   describe('createABCFromGrooveData (full pipeline: boilerplate + note body)', () => {
+    describe('left / right crash lanes', () => {
+      it('maps the crash note heads and writes them in the hands voice', () => {
+        const gd = gu.getGrooveDataFromUrlString(
+          '?TimeSig=4/4&Div=8&H=|-xxxxxxx|&C1=|x-------|&C2=|----x---|'
+        );
+        const abc = gu.createABCFromGrooveData(gd, 900);
+        expect(abc).toContain("%%map drum ^a' heads=Xhead");
+        expect(abc).toContain("%%map drum ^b' heads=Xhead");
+        expect(abc).toContain("^a'");
+        expect(abc).toContain("^b'");
+      });
+
+      it('leaves the ABC unchanged when the crash lanes are empty', () => {
+        const qs = '?TimeSig=4/4&Div=8&H=|xxxxxxxx|&S=|--o---o-|';
+        const withEmpty = gu.getGrooveDataFromUrlString(qs + '&C1=|--------|');
+        const without = gu.getGrooveDataFromUrlString(qs);
+        delete without.crashes_array;
+        expect(gu.createABCFromGrooveData(withEmpty, 900)).toBe(
+          gu.createABCFromGrooveData(without, 900)
+        );
+      });
+    });
+
     describe('layout options', () => {
       const FOUR_BARS =
         '?TimeSig=4/4&Div=16&Tempo=90&Measures=4' +

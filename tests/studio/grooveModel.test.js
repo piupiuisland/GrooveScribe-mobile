@@ -1,5 +1,9 @@
 import {
   LANES,
+  SONG_LANES,
+  laneHasNotes,
+  sliceMeasures,
+  concatGrooves,
   DEFAULT_GROOVE_QUERY,
   parseGroove,
   grooveToQuery,
@@ -89,6 +93,76 @@ describe('groove model: full kit', () => {
     expect(setFullKit(gd, false)).toBe(true);
     clearGroove(gd);
     expect(setFullKit(gd, false)).toBe(false);
+  });
+});
+
+describe('groove model: lanes', () => {
+  const songLane = (id) => SONG_LANES.find((l) => l.id === id);
+
+  it('offers Tom 1, Tom 2 and Floor tom in the groove editor', () => {
+    expect(LANES.filter((l) => l.fullKit).map((l) => l.label)).toEqual([
+      'Tom 1',
+      'Tom 2',
+      'Floor tom',
+    ]);
+    const gd = parseGroove(DEFAULT_GROOVE_QUERY);
+    toggleCell(gd, lane('tom2'), 2);
+    expect(tab(grooveToQuery(gd), 'T2')).toBe('|--o-----|');
+  });
+
+  it('offers the whole kit in the song editor', () => {
+    expect(SONG_LANES.map((l) => l.id)).toEqual([
+      'crashL',
+      'crashR',
+      'ride',
+      'hh',
+      'snare',
+      'kick',
+      'tom1',
+      'tom2',
+      'tom3',
+      'floorTom',
+    ]);
+  });
+
+  it('ride and hi-hat share the hi-hat line: each shows only its own notes', () => {
+    const gd = parseGroove(DEFAULT_GROOVE_QUERY);
+    toggleCell(gd, songLane('ride'), 1); // replaces the hi-hat on that slot
+    expect(tab(grooveToQuery(gd), 'H')).toBe('|xrxxxxxx|');
+    expect(cellState(gd, songLane('ride'), 1).kind).toBe('on');
+    expect(cellState(gd, songLane('hh'), 1).kind).toBe('off');
+    expect(cellState(gd, songLane('ride'), 0).kind).toBe('off');
+    toggleCell(gd, songLane('hh'), 1); // and back
+    expect(tab(grooveToQuery(gd), 'H')).toBe('|xxxxxxxx|');
+    toggleCell(gd, songLane('ride'), 0);
+    toggleCell(gd, songLane('ride'), 0); // tapping a ride note removes it
+    expect(tab(grooveToQuery(gd), 'H')).toBe('|-xxxxxxx|');
+    expect(laneHasNotes(gd, songLane('ride'))).toBe(false);
+  });
+
+  it('crash notes sit on their own lanes, with the hi-hat, and keep the kit shown', () => {
+    const gd = parseGroove(DEFAULT_GROOVE_QUERY);
+    toggleCell(gd, songLane('crashL'), 0);
+    toggleCell(gd, songLane('crashR'), 4);
+    const query = grooveToQuery(gd);
+    expect(tab(query, 'C1')).toBe('|x-------|');
+    expect(tab(query, 'C2')).toBe('|----x---|');
+    expect(tab(query, 'H')).toBe('|xxxxxxxx|');
+    expect(gd.showToms).toBe(true);
+    expect(setFullKit(gd, false)).toBe(true);
+    expect(tab(grooveToQuery(parseGroove(query)), 'C1')).toBe('|x-------|');
+  });
+
+  it('slices and joins the crash lanes with the rest of the groove', () => {
+    const gd = parseGroove(
+      '?TimeSig=4/4&Div=8&Measures=2&H=|xxxxxxxx|xxxxxxxx|&C1=|x-------|--------|&C2=|--------|x-------|'
+    );
+    const [a, b] = [sliceMeasures(gd, 0, 1), sliceMeasures(gd, 1, 1)];
+    expect(tab(grooveToQuery(b), 'C2')).toBe('|x-------|');
+    expect(grooveToQuery(concatGrooves([a, b]))).toBe(grooveToQuery(gd));
+    const plain = parseGroove(DEFAULT_GROOVE_QUERY);
+    delete plain.crashes_array; // data from before the crash lanes
+    expect(tab(grooveToQuery(concatGrooves([plain, a])), 'C1')).toBe('|--------|x-------|');
   });
 });
 

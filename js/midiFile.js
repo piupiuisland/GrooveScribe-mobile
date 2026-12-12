@@ -4,6 +4,8 @@
 // Uses the jsmidgen `Midi` window global (provided by the vendored classic script).
 
 import {
+  constant_ABC_CRASH_LEFT,
+  constant_ABC_CRASH_RIGHT,
   constant_ABC_HH_Accent,
   constant_ABC_HH_Close,
   constant_ABC_HH_Cow_Bell,
@@ -30,6 +32,8 @@ import {
   constant_ABC_T3_Normal,
   constant_ABC_T4_Normal,
   constant_NUMBER_OF_TOMS,
+  constant_OUR_MIDI_CRASH_LEFT,
+  constant_OUR_MIDI_CRASH_RIGHT,
   constant_OUR_MIDI_HIHAT_ACCENT,
   constant_OUR_MIDI_HIHAT_COW_BELL,
   constant_OUR_MIDI_HIHAT_CRASH,
@@ -417,7 +421,9 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
       }
 
       if (Toms_Array) {
-        for (var which_array = 0; which_array < constant_NUMBER_OF_TOMS; which_array++) {
+        // the tom lanes, then any crash lanes the groove uses
+        for (var which_array = 0; which_array < Toms_Array.length; which_array++) {
+          /** @type {number | false} */
           var tom_note = false;
           if (Toms_Array[which_array][i] !== undefined) {
             switch (Toms_Array[which_array][i]) {
@@ -432,6 +438,12 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
                 break;
               case constant_ABC_T4_Normal: // Midi code Low Tom 1
                 tom_note = constant_OUR_MIDI_TOM4_NORMAL;
+                break;
+              case constant_ABC_CRASH_LEFT:
+                tom_note = constant_OUR_MIDI_CRASH_LEFT;
+                break;
+              case constant_ABC_CRASH_RIGHT:
+                tom_note = constant_OUR_MIDI_CRASH_RIGHT;
                 break;
               case false:
                 break;
@@ -519,6 +531,21 @@ export function create_MIDIURLFromGrooveData(gu, myGrooveData, MIDI_type) {
         myGrooveData.noteValue
       );
     }
+    (myGrooveData.crashes_array || []).forEach(function (crash) {
+      if (!crash.some(Boolean)) return;
+      FullNoteTomsArray.push(
+        scaleNoteArrayToFullSize(
+          crash.slice(
+            myGrooveData.notesPerMeasure * measureIndex,
+            myGrooveData.notesPerMeasure * (measureIndex + 1)
+          ),
+          1,
+          myGrooveData.notesPerMeasure,
+          myGrooveData.numBeats,
+          myGrooveData.noteValue
+        )
+      );
+    });
 
     gu.MIDI_from_HH_Snare_Kick_Arrays(
       midiTrack,
