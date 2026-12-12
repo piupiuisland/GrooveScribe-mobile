@@ -813,6 +813,7 @@ h2 {
 
 .chart text {
   fill: var(--muted);
+  stroke: none;
   font-size: 10px;
 }
 
@@ -828,4 +829,35 @@ h2 {
   background: var(--raised);
   padding: 6px 10px;
   font-size: 15px;
+}
+
+.bpm-field {
+  display: grid;
+  gap: 4px;
+}
+
+.bpm-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bpm-number {
+  width: 72px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 20px; /* ≥16px: iOS doesn't zoom the page on focus */
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+
+.bpm-number::-webkit-inner-spin-button,
+.bpm-number::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }

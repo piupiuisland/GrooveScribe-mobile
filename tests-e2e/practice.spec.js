@@ -126,3 +126,34 @@ test('practices a range of measures', async ({ page }) => {
   const record = await page.evaluate(() => window.grooveStudio.record.practice);
   expect(record).toMatchObject({ fromMeasure: 2, toMeasure: 2 });
 });
+
+test('start and target BPM can be typed exactly or nudged by 1', async ({ page }) => {
+  await openPractice(page);
+  await page.locator('#speedUpBtn').tap();
+  const target = page.locator('#targetBpmValue');
+  await target.fill('120');
+  await target.press('Enter');
+  await expect(page.locator('#targetBpm')).toHaveValue('120');
+  await page.locator('[data-bpm-step="startBpm"][data-delta="1"]').tap();
+  await expect(page.locator('#startBpmValue')).toHaveValue('61');
+  await page.locator('[data-bpm-step="startBpm"][data-delta="-1"]').tap();
+  await page.locator('[data-bpm-step="startBpm"][data-delta="-1"]').tap();
+  await expect(page.locator('#startBpmValue')).toHaveValue('59');
+  await expect(page.locator('#practiceStatus')).toContainText('59 → 120 BPM');
+
+  // Out of range is clamped; nonsense is ignored; start above target moves the target.
+  await target.fill('999');
+  await target.press('Enter');
+  await expect(target).toHaveValue('240');
+  await target.fill('');
+  await target.press('Enter');
+  await expect(target).toHaveValue('240');
+  await page.locator('#startBpmValue').fill('130');
+  await page.locator('#startBpmValue').press('Enter');
+  await page.locator('#targetBpmValue').fill('100');
+  await page.locator('#targetBpmValue').press('Enter');
+  await expect(page.locator('#startBpmValue')).toHaveValue('100');
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
