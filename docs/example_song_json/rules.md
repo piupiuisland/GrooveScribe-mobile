@@ -189,8 +189,9 @@ H=|x-----------x-----------x-------x-------x-------|
   switched to an 8th-note meter (6/8, …); other x/4 meters work.
 - Don't put `Swing` in the queries: on a triplet grid it delays every other step and
   bends the triplets.
-- A quarter-note triplet is drawn as 8th-note triplets with rests for now; it plays
-  in time.
+- A quarter-note triplet is drawn as three quarter notes under one "3" when every
+  note of the voice in those two beats is on a triplet quarter. A note between them
+  (a snare on beat 4, say) keeps the two beats as 8th-note triplets.
 - Not possible: 32nd notes in a song that also has triplets, quintuplets and other
   tuplets than 3 and 6.
 
