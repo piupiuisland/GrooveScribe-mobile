@@ -1,0 +1,170 @@
+# Groove Studio song JSON: format rules
+
+How to write a song for Groove Studio by hand, for example when transcribing a
+drum chart. The working example is [`example_song.json`](example_song.json) in
+this folder. It passes the app's own import check.
+
+**To load a file:** My Grooves → Restore backup → pick the `.json` file. The song
+appears in My Grooves. Restoring never deletes anything. A record with the same
+`id` is replaced only if the file's `updatedAt` is newer.
+
+## File structure
+
+```
+backup
+└── grooves[]            one record per song
+    └── song
+        └── parts[]      Intro, Verse, Chorus … in playing order
+            └── blocks[] 1 or 2 measures each
+                └── query   the notes (Groove Scribe format)
+```
+
+### Backup (top level)
+
+| Field           | Value                                            |
+| --------------- | ------------------------------------------------ |
+| `kind`          | always `"groove-studio-backup"`                  |
+| `schemaVersion` | always `1`                                       |
+| `exportedAt`    | any ISO date, e.g. `"2026-12-13T12:00:00.000Z"`  |
+| `grooves`       | list of records; one file can hold several songs |
+
+### Song record (each entry of `grooves`)
+
+| Field                    | Value                                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `schemaVersion`          | always `1`                                                                                               |
+| `id`                     | unique text, e.g. `"song-back-in-black"`. Same id = same song on restore                                 |
+| `kind`                   | always `"song"`                                                                                          |
+| `name`                   | the title shown in My Grooves                                                                            |
+| `folder`                 | folder name in My Grooves, or `null`                                                                     |
+| `createdAt`, `updatedAt` | milliseconds since 1970 (e.g. `1797163200000`). Raise `updatedAt` when you re-import a corrected version |
+| `song`                   | the song, below                                                                                          |
+
+### Song
+
+| Field       | Value                                                                               |
+| ----------- | ----------------------------------------------------------------------------------- |
+| `version`   | always `1`                                                                          |
+| `numBeats`  | top of the time signature                                                           |
+| `noteValue` | bottom of the time signature                                                        |
+| `division`  | the grid: `4`, `8`, `16` or `32` (1/4 … 1/32 notes). `4` only when `noteValue` is 4 |
+| `tempo`     | beats per minute, 30–240. In 6/8, 9/8, 12/8 a beat is a dotted quarter (♩.)         |
+| `metronome` | `true` = click while playing                                                        |
+| `showTempo` | `true` = write "♩ = 92" at the top of the sheet                                     |
+| `parts`     | list of parts, in playing order                                                     |
+
+Time signatures the app offers: 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 9/8, 12/8.
+**The whole song has one time signature, one grid and one tempo.**
+
+### Part
+
+| Field    | Value                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------- |
+| `id`     | unique text, e.g. `"p-verse-1"`                                                             |
+| `label`  | name over the part's first bar ("Intro", "Verse"), max 40 characters, no `"`; `""` for none |
+| `repeat` | times played, `1`–`4` (see below)                                                           |
+| `blocks` | the part's measures, in order                                                               |
+
+How `repeat` appears on the sheet:
+
+- `1`: played once.
+- `2`: repeat signs `|:` … `:|` around the part.
+- `3` or `4`: no repeat signs; "Play 3x" / "Play 4x" above the first bar and `||` at the end.
+
+Each part starts a new line on the sheet.
+
+### Block
+
+| Field   | Value                                                     |
+| ------- | --------------------------------------------------------- |
+| `id`    | unique text, e.g. `"b-verse-1"`                           |
+| `query` | the notes, as a Groove Scribe query string (next section) |
+
+A block holds 1 or 2 measures. A part of 8 bars is 4 blocks of 2; a part of 5 bars
+is 2 blocks of 2 plus 1 block of 1. A song holds at most 200 blocks.
+
+## The `query` string
+
+```
+?TimeSig=4/4&Div=16&Tempo=80&Measures=2&H=|…|…|&S=|…|…|&K=|…|…|&T1=|…|…|
+```
+
+| Key                 | Value                                                      |
+| ------------------- | ---------------------------------------------------------- |
+| `TimeSig`           | must equal the song's `numBeats/noteValue`                 |
+| `Div`               | must equal the song's `division`                           |
+| `Tempo`             | ignored (the song's tempo is used); write `80`             |
+| `Measures`          | `1` or `2`                                                 |
+| `H`, `S`, `K`       | hi-hat line, snare, kick; always write these three         |
+| `T1` `T2` `T3` `T4` | Tom 1, Tom 2, Tom 3, Floor tom; leave out if empty         |
+| `C1`, `C2`          | Crash left, Crash right; leave out if empty                |
+| `Stickings`         | hand letters shown with the notes; leave out if not needed |
+
+**A block whose `TimeSig` or `Div` doesn't match the song is silently dropped on
+import.** If bars go missing after a restore, check these first.
+
+### Lane strings
+
+A lane is one segment per measure between `|` bars: `|measure 1|measure 2|`.
+Every segment has exactly **numBeats × division ÷ noteValue** characters, one per
+grid step:
+
+| Meter | Grid 1/8 | Grid 1/16 | Grid 1/32 |
+| ----- | -------- | --------- | --------- |
+| 4/4   | 8        | 16        | 32        |
+| 3/4   | 6        | 12        | 24        |
+| 2/4   | 4        | 8         | 16        |
+| 6/8   | 6        | 12        | 24        |
+| 12/8  | 12       | 24        | 48        |
+
+4/4 on a 1/16 grid, counted:
+
+```
+1 e & a 2 e & a 3 e & a 4 e & a
+o - - - o - - - o - - - o - - -     quarter notes
+```
+
+`-` means nothing on that step. **Rests are not written:** the sheet works out
+note lengths and rests from the empty steps. A hit followed by three empty
+16th steps is drawn as a quarter note.
+
+### Characters per lane
+
+| Lane              | Characters                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| `H` (hi-hat line) | `x` closed hi-hat, `X` accented hi-hat, `o` open hi-hat, `+` closed (with "+" mark), `r` ride, `b` ride bell |
+| `S` (snare)       | `o` normal, `O` accent, `g` ghost note, `f` flam, `d` drag, `b` buzz roll, `x` cross-stick                   |
+| `K` (kick)        | `o` kick, `x` hi-hat foot, `X` kick + hi-hat foot                                                            |
+| `T1`–`T4`         | `o`                                                                                                          |
+| `C1`, `C2`        | `x`                                                                                                          |
+| `Stickings`       | `R` right, `L` left, `B` both                                                                                |
+
+- One character per step, so **one sound per lane per step**. Hi-hat and ride share
+  the `H` lane: they can't sound on the same step.
+- The hi-hat foot is on the `K` lane (`x`, or `X` together with the kick).
+- Characters not listed for a lane are ignored.
+
+## Transcribing repeats and passes
+
+- **Plain repeat** (same bars played 2–4 times): one part with `repeat` 2–4.
+- **Passes that differ** (1st/2nd/3rd endings, a fill on the last time): there are no
+  volta brackets. Use separate parts, e.g. `"Verse"` with `repeat: 2` followed by
+  `"Verse (ending)"` with the changed bars, or `"Chorus 1"`, `"Chorus 2"`,
+  `"Chorus 3"`, each written out.
+- **D.S. / D.C. / coda:** write the jumped-to bars out again as new parts in the
+  order they are played.
+
+## Not supported yet
+
+- **Triplets.** Songs only use straight grids (1/4, 1/8, 1/16, 1/32), one grid for
+  the whole song. Triplet grids exist in the engine but not yet in songs.
+- **Tempo or meter changes inside a song.**
+- **Dynamics, text and other markings** besides the part name, "Play Nx" and the tempo.
+
+## Checklist before importing
+
+- [ ] Every `TimeSig` and `Div` in the queries matches the song.
+- [ ] Every lane segment has the right number of characters (table above).
+- [ ] `Measures` matches the number of segments in each lane.
+- [ ] All `id`s are unique.
+- [ ] The file is valid JSON (no trailing commas, no comments).
