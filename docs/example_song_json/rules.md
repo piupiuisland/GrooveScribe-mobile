@@ -42,16 +42,16 @@ backup
 
 ### Song
 
-| Field       | Value                                                                               |
-| ----------- | ----------------------------------------------------------------------------------- |
-| `version`   | always `1`                                                                          |
-| `numBeats`  | top of the time signature                                                           |
-| `noteValue` | bottom of the time signature                                                        |
-| `division`  | the grid: `4`, `8`, `16` or `32` (1/4 … 1/32 notes). `4` only when `noteValue` is 4 |
-| `tempo`     | beats per minute, 30–240. In 6/8, 9/8, 12/8 a beat is a dotted quarter (♩.)         |
-| `metronome` | `true` = click while playing                                                        |
-| `showTempo` | `true` = write "♩ = 92" at the top of the sheet                                     |
-| `parts`     | list of parts, in playing order                                                     |
+| Field       | Value                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `version`   | always `1`                                                                                                                |
+| `numBeats`  | top of the time signature                                                                                                 |
+| `noteValue` | bottom of the time signature                                                                                              |
+| `division`  | the grid: `4`, `8`, `16` or `32` (1/4 … 1/32 notes). `4` only when `noteValue` is 4. `48` for songs with triplets (below) |
+| `tempo`     | beats per minute, 30–240. In 6/8, 9/8, 12/8 a beat is a dotted quarter (♩.)                                               |
+| `metronome` | `true` = click while playing                                                                                              |
+| `showTempo` | `true` = write "♩ = 92" at the top of the sheet                                                                           |
+| `parts`     | list of parts, in playing order                                                                                           |
 
 Time signatures the app offers: 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 9/8, 12/8.
 **The whole song has one time signature, one grid and one tempo.**
@@ -117,6 +117,9 @@ grid step:
 | 6/8   | 6        | 12        | 24        |
 | 12/8  | 12       | 24        | 48        |
 
+A song with triplets uses the 1/48 grid (12 steps per quarter note): 48 steps in 4/4,
+36 in 3/4, 24 in 2/4. See "Triplets" below.
+
 4/4 on a 1/16 grid, counted:
 
 ```
@@ -154,10 +157,41 @@ note lengths and rests from the empty steps. A hit followed by three empty
 - **D.S. / D.C. / coda:** write the jumped-to bars out again as new parts in the
   order they are played.
 
+## Triplets
+
+If **any** bar has triplets, write the **whole song** with `"division": 48` (and
+`Div=48` in every query), in a meter with a quarter-note beat (2/4, 3/4, 4/4, 5/4).
+On this grid a quarter note has 12 steps, and straight notes and triplets both fall
+exactly on a step:
+
+| Rhythm                              | Steps apart | Positions in a beat (0–11) |
+| ----------------------------------- | ----------- | -------------------------- |
+| quarter notes                       | 12          | 0                          |
+| 8th notes                           | 6           | 0, 6                       |
+| 16th notes                          | 3           | 0, 3, 6, 9                 |
+| 8th-note triplet                    | 4           | 0, 4, 8                    |
+| 16th-note triplet (sextuplet)       | 2           | 0, 2, 4, 6, 8, 10          |
+| quarter-note triplet (over 2 beats) | 8           | 0, 8, 16 of the 24 steps   |
+
+Quarter notes on beats 1 and 2, then a quarter-note triplet over beats 3–4:
+
+```
+H=|x-----------x-----------x-------x-------x-------|
+```
+
+- **Never round triplets onto the 1/16 or 1/32 grid:** they play up to 1/24 of a
+  beat off and are drawn as dotted notes.
+- The app opens, plays and draws these songs. Its grid buttons only offer 1/4 … 1/32,
+  so a 1/48 song can't be switched to another grid, nor to an 8th-note meter (6/8, …).
+- Don't put `Swing` in the queries: on a triplet grid it delays every other step and
+  bends the triplets.
+- A quarter-note triplet is drawn as 8th-note triplets with rests for now; it plays
+  in time.
+- Not possible: 32nd notes in a song that also has triplets, quintuplets and other
+  tuplets than 3 and 6.
+
 ## Not supported yet
 
-- **Triplets.** Songs only use straight grids (1/4, 1/8, 1/16, 1/32), one grid for
-  the whole song. Triplet grids exist in the engine but not yet in songs.
 - **Tempo or meter changes inside a song.**
 - **Dynamics, text and other markings** besides the part name, "Play Nx" and the tempo.
 
@@ -165,6 +199,7 @@ note lengths and rests from the empty steps. A hit followed by three empty
 
 - [ ] Every `TimeSig` and `Div` in the queries matches the song.
 - [ ] Every lane segment has the right number of characters (table above).
+- [ ] If any bar has triplets, the song and every query use the 1/48 grid.
 - [ ] `Measures` matches the number of segments in each lane.
 - [ ] All `id`s are unique.
 - [ ] The file is valid JSON (no trailing commas, no comments).

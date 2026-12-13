@@ -298,6 +298,33 @@ describe('groove model: subdivision never silently drops notes', () => {
 });
 
 describe('groove model: time signature and measures', () => {
+  // A quarter-note triplet over beats 3–4 on the 1/48 grid (a Song JSON file can have it).
+  const TRIPLETS_48 =
+    '?TimeSig=4/4&Div=48&Tempo=90&Measures=1' +
+    '&H=|x-----------x-----------x-------x-------x-------|' +
+    `&S=|${'-'.repeat(48)}|&K=|o${'-'.repeat(47)}|`;
+
+  it('a triplet grid keeps its grid in another x/4 meter (it used to recurse forever)', () => {
+    const gd = parseGroove(TRIPLETS_48);
+    expect(setTimeSignature(gd, 5, 4)).toEqual({ ok: true });
+    expect(gd.timeDivision).toBe(48);
+    expect(tab(grooveToQuery(gd), 'H')).toBe(
+      `|x-----------x-----------x-------x-------x-------${'-'.repeat(12)}|`
+    );
+    expect(setTimeSignature(gd, 4, 4)).toEqual({ ok: true });
+    expect(grooveToQuery(gd)).toContain('H=|x-----------x-----------x-------x-------x-------|');
+  });
+
+  it('a triplet grid is refused in an 8th-note meter, unchanged', () => {
+    const gd = parseGroove(TRIPLETS_48);
+    const before = grooveToQuery(gd);
+    expect(setTimeSignature(gd, 6, 8, { force: true })).toEqual({
+      ok: false,
+      reason: 'unsupported',
+    });
+    expect(grooveToQuery(gd)).toBe(before);
+  });
+
   it('a longer measure pads with rests', () => {
     const gd = parseGroove(DEFAULT_GROOVE_QUERY);
     expect(setTimeSignature(gd, 5, 4)).toEqual({ ok: true });
