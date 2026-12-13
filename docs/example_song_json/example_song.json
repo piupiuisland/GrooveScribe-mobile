@@ -1,0 +1,75 @@
+{
+  "kind": "groove-studio-backup",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-13T12:00:00.000Z",
+  "grooves": [
+    {
+      "schemaVersion": 1,
+      "id": "song-example-1",
+      "kind": "song",
+      "name": "Example song",
+      "folder": "Examples",
+      "song": {
+        "version": 1,
+        "numBeats": 4,
+        "noteValue": 4,
+        "division": 16,
+        "tempo": 92,
+        "metronome": false,
+        "showTempo": true,
+        "parts": [
+          {
+            "id": "p-intro",
+            "label": "Intro",
+            "repeat": 1,
+            "blocks": [
+              {
+                "id": "b-intro-1",
+                "query": "?TimeSig=4/4&Div=16&Tempo=80&Measures=2&H=|--x-x-x-x-x-x-x-|----------------|&S=|----o-------o---|O-o-o-o---------|&K=|o-------o-o-----|o---------------|&T1=|----------------|--------oo------|&T2=|----------------|----------oo----|&T4=|----------------|------------oo--|&C1=|x---------------|----------------|&Stickings=|----------------|R-L-R-L-RLRLRL--|"
+              }
+            ]
+          },
+          {
+            "id": "p-verse",
+            "label": "Verse",
+            "repeat": 2,
+            "blocks": [
+              {
+                "id": "b-verse-1",
+                "query": "?TimeSig=4/4&Div=16&Tempo=80&Measures=2&H=|x-x-x-x-x-x-x-o-|x-x-x-x-x-x-x-o-|&S=|----O--g----O---|----O--g----O-g-|&K=|o-----o-o-------|o-----o---o-----|"
+              }
+            ]
+          },
+          {
+            "id": "p-chorus",
+            "label": "Chorus",
+            "repeat": 3,
+            "blocks": [
+              {
+                "id": "b-chorus-1",
+                "query": "?TimeSig=4/4&Div=16&Tempo=80&Measures=2&H=|----r---r---r---|r---r---r---r---|&S=|----o-------o---|----o-------o---|&K=|o-----o-o-------|o-----o-o-------|&C2=|x---------------|----------------|"
+              },
+              {
+                "id": "b-chorus-2",
+                "query": "?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|r---r---r-------|&S=|----o-------oooo|&K=|o-----o-o-------|"
+              }
+            ]
+          },
+          {
+            "id": "p-ending",
+            "label": "Ending",
+            "repeat": 1,
+            "blocks": [
+              {
+                "id": "b-ending-1",
+                "query": "?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|----------------|&S=|O---------------|&K=|o---------------|&C1=|x---------------|&C2=|x---------------|"
+              }
+            ]
+          }
+        ]
+      },
+      "createdAt": 1797163200000,
+      "updatedAt": 1797163200000
+    }
+  ]
+}
