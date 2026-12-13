@@ -180,6 +180,30 @@ describe('songs: song-wide settings', () => {
     expect(parseGroove(song.parts[1].blocks[0].query).numBeats).toBe(3);
   });
 
+  it('a 1/48 song keeps its grid in another x/4 meter, and is refused in 6/8', () => {
+    const query =
+      '?TimeSig=4/4&Div=48&Tempo=90&Measures=1' +
+      '&H=|x-----------x-----------x-------x-------x-------|' +
+      `&S=|${'-'.repeat(48)}|&K=|o${'-'.repeat(47)}|`;
+    const song = normalizeSong({
+      numBeats: 4,
+      noteValue: 4,
+      division: 48,
+      tempo: 90,
+      parts: [{ label: 'Verse', repeat: 1, blocks: [{ query }] }],
+    });
+    expect(song.division).toBe(48);
+    expect(setSongTimeSignature(song, 3, 4, { force: true })).toEqual({ ok: true });
+    expect(song.division).toBe(48);
+    expect(parseGroove(song.parts[0].blocks[0].query).timeDivision).toBe(48);
+    const before = JSON.stringify(song);
+    expect(setSongTimeSignature(song, 6, 8, { force: true })).toEqual({
+      ok: false,
+      reason: 'unsupported',
+    });
+    expect(JSON.stringify(song)).toBe(before);
+  });
+
   it('a 1/4 song moves to 1/8 in an 8th-note meter', () => {
     const song = sampleSong();
     expect(setSongDivision(song, 4)).toEqual({ ok: true });
