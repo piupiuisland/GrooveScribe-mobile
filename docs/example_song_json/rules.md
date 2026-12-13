@@ -117,8 +117,8 @@ grid step:
 | 6/8   | 6        | 12        | 24        |
 | 12/8  | 12       | 24        | 48        |
 
-A song with triplets uses the 1/48 grid (12 steps per quarter note): 48 steps in 4/4,
-36 in 3/4, 24 in 2/4. See "Triplets" below.
+A song with triplets uses the 1/48 grid (`Div=48`, 12 steps per quarter note; the app
+labels it "1/32 trip"): 48 steps in 4/4, 36 in 3/4, 24 in 2/4. See "Triplets" below.
 
 4/4 on a 1/16 grid, counted:
 
@@ -161,6 +161,8 @@ note lengths and rests from the empty steps. A hit followed by three empty
 
 If **any** bar has triplets, write the **whole song** with `"division": 48` (and
 `Div=48` in every query), in a meter with a quarter-note beat (2/4, 3/4, 4/4, 5/4).
+This doc calls it the 1/48 grid; the app's grid button for it reads **"1/32 trip"**
+(32nd-note triplets, 12 per quarter note).
 On this grid a quarter note has 12 steps, and straight notes and triplets both fall
 exactly on a step:
 
@@ -181,8 +183,10 @@ H=|x-----------x-----------x-------x-------x-------|
 
 - **Never round triplets onto the 1/16 or 1/32 grid:** they play up to 1/24 of a
   beat off and are drawn as dotted notes.
-- The app opens, plays and draws these songs. Its grid buttons only offer 1/4 … 1/32,
-  so a 1/48 song can't be switched to another grid, nor to an 8th-note meter (6/8, …).
+- The app opens, plays and draws these songs. For a 1/48 song it shows an extra
+  **"1/32 trip"** grid button (selected) next to 1/4 … 1/32, but it can't convert
+  between triplet and straight grids: the song stays on 1/48. It also can't be
+  switched to an 8th-note meter (6/8, …); other x/4 meters work.
 - Don't put `Swing` in the queries: on a triplet grid it delays every other step and
   bends the triplets.
 - A quarter-note triplet is drawn as 8th-note triplets with rests for now; it plays
