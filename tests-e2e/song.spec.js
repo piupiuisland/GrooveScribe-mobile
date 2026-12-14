@@ -166,8 +166,8 @@ test('exports the whole song as a multi-page PDF', async ({ page }) => {
   await page.locator('#songName').fill('Long Song');
   await cell(page, 'kick', 0).click();
   await page.locator('#partName').fill('Verse');
-  for (let i = 0; i < 11; i++) await page.locator('#copyPartBtn').click();
-  await expect(page.locator('.part-tab')).toHaveCount(12);
+  for (let i = 0; i < 23; i++) await page.locator('#copyPartBtn').click();
+  await expect(page.locator('.part-tab')).toHaveCount(24);
 
   const download = page.waitForEvent('download');
   await page.locator('#songPdfBtn').click();
@@ -175,7 +175,7 @@ test('exports the whole song as a multi-page PDF', async ({ page }) => {
   expect(file.suggestedFilename()).toBe('Long Song.pdf');
   const text = fs.readFileSync(await file.path()).toString('latin1');
   expect(text.startsWith('%PDF-1.4')).toBe(true);
-  // 12 parts of 2 bars, 2 bars per printed line: more than fits on one A4 page.
+  // 24 parts of 2 bars, 4 bars on every printed line: 12 lines, more than fit on one A4 page.
   expect(text).toMatch(/\/Type \/Pages \/Kids \[[^\]]+\] \/Count 2 /);
 });
 
