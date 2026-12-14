@@ -181,6 +181,16 @@ Quarter notes on beats 1 and 2, then a quarter-note triplet over beats 3–4:
 H=|x-----------x-----------x-------x-------x-------|
 ```
 
+Kick on 1 and 3 under 8th-note triplets on the hi-hat, then kick, kick, snare as a
+quarter-note triplet over beats 3–4 (a crash on each):
+
+```
+H=|x---x---x---x---x---x---------------------------|
+S=|----------------------------------------o-------|
+K=|o-----------------------o-------o---------------|
+C1=|------------------------x-------x-------x-------|
+```
+
 - **Never round triplets onto the 1/16 or 1/32 grid:** they play up to 1/24 of a
   beat off and are drawn as dotted notes.
 - The app opens, plays and draws these songs. For a 1/48 song it shows an extra
@@ -191,7 +201,14 @@ H=|x-----------x-----------x-------x-------x-------|
   bends the triplets.
 - A quarter-note triplet is drawn as three quarter notes under one "3" when every
   note of the voice in those two beats is on a triplet quarter. A note between them
-  (a snare on beat 4, say) keeps the two beats as 8th-note triplets.
+  (a snare on beat 4, say) keeps the two beats as 8th-note triplets. With the kick
+  stems up (the default), kick, snare, hi-hat, toms and cymbals are one voice, so all
+  of them count. With the kick stems down, the kick is its own voice, and it gets its
+  own bracket even when the hands play something else.
+- If the sheet shows dotted or triple-dotted notes where the score has a "3", the
+  triplet was rounded onto the 1/16 or 1/32 grid. Rewrite the song on the 1/48 grid.
+  Example: a quarter-note triplet over beats 3–4, rounded onto 1/32, sits at steps 16,
+  21 and 27. On 1/48 it belongs at steps 24, 32 and 40.
 - Not possible: 32nd notes in a song that also has triplets, quintuplets and other
   tuplets than 3 and 6.
 
