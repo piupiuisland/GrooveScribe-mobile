@@ -343,19 +343,21 @@ function measureBody(line) {
 }
 
 // Text above a part's first bar, placed with abc2svg's "@x,y" annotations so it
-// starts at the left of the staff: x is relative to the symbol it is attached
-// to (the first note, or the |: barline), y to the bottom staff line.
+// starts at the left of the staff: x is relative to the part's first note (the
+// note after its |: barline, if it has one), y to the bottom staff line. The
+// text is never put on the |: itself: abc2svg drops text before a |: that
+// follows a :| (two parts played twice, one after the other).
 const TEXT_Y = 44; // the lower text row: above stems, beams and accents
 const ROW_HEIGHT = 16;
-// midLine, midLineBar: a part starting inside a line (continuous sheets), from
-// its first note or its |: barline.
+// repeat…: the part starts with |:, which pushes its first note to the right.
+// midLine…: a part starting inside a line (continuous sheets).
 const TEXT_X = {
   firstLine: -41,
   line: -28,
-  repeatBar: -32,
-  firstRepeatBar: -52,
+  firstRepeat: -68,
+  repeat: -48,
   midLine: -6,
-  midLineBar: -4,
+  midLineRepeat: -21,
 };
 const SPACE = '\u00a0'; // abc2svg collapses plain spaces
 // $1 part names (smaller, italic), $2 the tempo's note symbol (larger).
@@ -385,14 +387,15 @@ function heading(rows, x, lift = 0) {
 }
 
 // Whether a measure of the stickings voice writes a sticking ("R", "L"…) above
-// its notes; the part's name would print over it.
+// any of its notes. The part's name over its first notes would print over one;
+// it may run past the first beat, so any sticking in the measure lifts it.
 const hasSticking = (measure) => /"(?!@)[^"]+"/.test(measure);
 
-// Where a part's text starts, relative to its first note or its |: barline.
+// Where a part's text starts, relative to its first note.
 function headingX({ repeatSigns, firstPart, midLine }) {
   if (repeatSigns) {
-    if (midLine) return TEXT_X.midLineBar;
-    return firstPart ? TEXT_X.firstRepeatBar : TEXT_X.repeatBar;
+    if (midLine) return TEXT_X.midLineRepeat;
+    return firstPart ? TEXT_X.firstRepeat : TEXT_X.repeat;
   }
   if (midLine) return TEXT_X.midLine;
   return firstPart ? TEXT_X.firstLine : TEXT_X.line;
@@ -412,9 +415,8 @@ function partSheetMeasures(bodies, part, { labels, lastPart, firstPart, tempo, m
   const rows = labels ? headingRows(part, tempo) : [];
   if (repeatSigns || rows.length) {
     const x = headingX({ repeatSigns, firstPart, midLine });
-    // text on the |: barline sits a row lower than on a note: two rows clear a sticking
-    const lift = hasSticking(measures[0]) ? 1 + Number(repeatSigns) : 0;
-    measures[0] = heading(rows, x, lift) + (repeatSigns ? '|:' : '') + measures[0];
+    const lift = hasSticking(measures[0]) ? 1 : 0;
+    measures[0] = (repeatSigns ? '|:' : '') + heading(rows, x, lift) + measures[0];
   }
   let end = '|';
   if (repeatSigns) end = ':|';
@@ -426,16 +428,12 @@ function partSheetMeasures(bodies, part, { labels, lastPart, firstPart, tempo, m
 // signs replaces the barline before it ("|" or "||" becomes "|:"), or joins the
 // previous part's closing repeat (":|" and "|:" become "::").
 function joinMeasures(before, after) {
-  // skip the part's text ("@x,y …" annotations) to reach its first symbol
-  let at = 0;
-  while (after[at] === '"') at = after.indexOf('"', at + 1) + 1;
-  if (!after.startsWith('|:', at)) return before + after;
-  const text = after.slice(0, at);
-  const rest = after.slice(at + 2);
-  if (before.endsWith(':|')) return `${before.slice(0, -2)}${text}::${rest}`;
+  if (!after.startsWith('|:')) return before + after;
+  const rest = after.slice(2);
+  if (before.endsWith(':|')) return `${before.slice(0, -2)}::${rest}`;
   let end = before.length;
   while (before[end - 1] === '|') end--;
-  return `${before.slice(0, end)}${text}|:${rest}`;
+  return `${before.slice(0, end)}|:${rest}`;
 }
 
 /**
