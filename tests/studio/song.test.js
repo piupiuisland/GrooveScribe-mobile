@@ -27,7 +27,11 @@ import {
   normalizeSong,
 } from '../../js/studio/song.js';
 import { LANES, parseGroove, toggleCell } from '../../js/studio/grooveModel.js';
+import { songSvg } from '../../js/studio/songSheet.js';
 import { newGrooveUtils } from '../helpers/legacyLoader.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const lane = (id) => LANES.find((l) => l.id === id);
 // Notes played (not grid slots) in a groove.
@@ -347,6 +351,122 @@ describe('songs: the sheet', () => {
     expect(hands[2].endsWith(':|')).toBe(true);
     expect(sheetLines(song, { perLine: 2 })).toEqual([0, 0, 1, 1, 2, 2]);
     expect(sheetLines(song, { perLine: 4 })).toEqual([0, 0, 1, 1, 1, 1]);
+  });
+
+  describe('continuous (the PDF): four measures on every line', () => {
+    const abcFor4 = (song) =>
+      songAbc(
+        gu.createABCFromGrooveData(writtenGroove(song), 560, {
+          measuresPerLine: 1,
+          stretchLast: false,
+        }),
+        song,
+        { perLine: 4, continuous: true }
+      );
+    const measuresOn = (line) => line.split(/\||::/).filter((m) => m.trim() && m !== ':').length;
+
+    it('fills every line, a part starting inside one with its name at its first bar', () => {
+      const song = sampleSong(); // Intro 2 bars, Verse 4 bars
+      const hands = voiceLines(abcFor4(song), 'Hands');
+      expect(hands).toHaveLength(2);
+      expect(hands.map(measuresOn)).toEqual([4, 2]);
+      const stickings = voiceLines(abcFor4(song), 'Stickings');
+      expect(stickings[0]).toMatch(/\|"@-6,60 Play 4x""@-6,44 \$1Verse\$0"/);
+      // the default sheet is unchanged: each part on its own lines
+      expect(voiceLines(abcFor(song, 4), 'Hands')).toHaveLength(2);
+      expect(voiceLines(abcFor(song, 4), 'Hands')[0].split('|').filter(Boolean)).toHaveLength(2);
+    });
+
+    it('lets a part’s |: take the place of the barline before it, or join :| as ::', () => {
+      const song = sampleSong();
+      setPartRepeat(song, 1, 2);
+      let hands = voiceLines(abcFor4(song), 'Hands').join('\n');
+      expect(hands).toContain('|:');
+      expect(hands).not.toMatch(/\|\s*\|:|\|\|:/);
+      setPartRepeat(song, 0, 2);
+      hands = voiceLines(abcFor4(song), 'Hands').join('\n');
+      expect(hands).toContain('::');
+      expect(hands).not.toContain(':|:');
+      expect(hands).not.toContain(':||:');
+    });
+
+    it('lifts a part’s name over the stickings of its first measure', () => {
+      const bar = (stickings) =>
+        '?TimeSig=4/4&Div=8&Tempo=80&Measures=1&H=|x-x-x-x-|&S=|--o---o-|&K=|o---o---|' +
+        (stickings ? `&Stickings=|${stickings}|` : '');
+      const song = normalizeSong({
+        version: 1,
+        numBeats: 4,
+        noteValue: 4,
+        division: 8,
+        tempo: 80,
+        showTempo: false,
+        parts: [
+          { id: 'a', label: 'Plain', repeat: 1, blocks: [{ id: 'a1', query: bar('') }] },
+          { id: 'b', label: 'Sticks', repeat: 1, blocks: [{ id: 'b1', query: bar('R-L-R-L-') }] },
+          { id: 'c', label: 'Again', repeat: 2, blocks: [{ id: 'c1', query: bar('R-------') }] },
+        ],
+      });
+      for (const continuous of [false, true]) {
+        const abc = songAbc(
+          gu.createABCFromGrooveData(writtenGroove(song), 560, {
+            measuresPerLine: 1,
+            stretchLast: false,
+          }),
+          song,
+          { perLine: 4, continuous }
+        );
+        const text = voiceLines(abc, 'Stickings').join('\n');
+        expect(text).toMatch(/"@-?\d+,44 \$1Plain\$0"/);
+        expect(text).toMatch(/"@-?\d+,60 \$1Sticks\$0"/);
+        // on the note after |:, as high as on any other first note
+        expect(text).toMatch(/\|:"@-?\d+,60 \$1Again\$0"/);
+      }
+    });
+  });
+
+  // abc2svg drops text written before a |: that follows a :|, so this checks
+  // the rendered SVG, not only the ABC.
+  it('prints the name of a part played twice right after another one', () => {
+    const src = fs.readFileSync(
+      path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../js/abc2svg-1.js'),
+      'utf8'
+    );
+    globalThis.Abc = new Function(`${src}\n;return Abc;`)();
+    try {
+      const bar = (stickings) =>
+        '?TimeSig=4/4&Div=8&Tempo=80&Measures=1&H=|x-x-x-x-|&S=|--o---o-|&K=|o---o---|' +
+        (stickings ? `&Stickings=|${stickings}|` : '');
+      const part = (id, label, measures, stickings) => ({
+        id,
+        label,
+        repeat: 2,
+        blocks: Array.from({ length: measures }, (_, k) => ({ id: `${id}${k}`, query: bar(stickings) })),
+      });
+      for (const stickings of ['', 'R-L-R-L-']) {
+        const song = normalizeSong({
+          version: 1,
+          numBeats: 4,
+          noteValue: 4,
+          division: 8,
+          tempo: 80,
+          showTempo: true,
+          // 4 + 4: Chorus starts a line; 3 + 3: Bridge starts inside one (::)
+          parts: [
+            part('a', 'Verse', 4, stickings),
+            part('b', 'Chorus', 4, stickings),
+            part('c', 'Bridge', 3, stickings),
+            part('d', 'Outro', 3, stickings),
+          ],
+        });
+        for (const continuous of [false, true]) {
+          const svg = songSvg(gu, song, { width: 800, perLine: 4, continuous });
+          for (const name of ['Verse', 'Chorus', 'Bridge', 'Outro']) expect(svg).toContain(name);
+        }
+      }
+    } finally {
+      delete globalThis.Abc;
+    }
   });
 
   it('returns ABC it does not understand unchanged', () => {

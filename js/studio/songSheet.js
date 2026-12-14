@@ -8,16 +8,17 @@ import { divisionLabel, beamBeats } from './grooveModel.js';
  * Render a song; returns the SVG markup (one <svg> per line of music).
  * @param {*} gu  The engine's GrooveUtils.
  * @param {import('./song.js').Song} song
- * @param {{ width: number, perLine: number }} layout  abc2svg layout width; measures per line.
+ * @param {{ width: number, perLine: number, continuous?: boolean }} layout  abc2svg layout
+ *   width; measures per line; `continuous`: every line full, parts may start inside a line.
  */
-export function songSvg(gu, song, { width, perLine }) {
+export function songSvg(gu, song, { width, perLine, continuous = false }) {
   const written = writtenGroove(song);
   const abc = gu.createABCFromGrooveData(written, width, {
     measuresPerLine: 1,
     stretchLast: false,
     beamBeats: beamBeats(written),
   });
-  const svg = gu.renderABCtoSVG(songAbc(abc, song, { perLine })).svg;
+  const svg = gu.renderABCtoSVG(songAbc(abc, song, { perLine, continuous })).svg;
   // Playback plays the repeats, so the engine's note highlighting (which maps
   // the written notes) would be wrong: the song page shows the playing line.
   gu.note_mapping_array = null;

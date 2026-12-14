@@ -397,6 +397,7 @@ async function exportRecordPdf(target) {
       const svg = songSvg(engine.gu, song, {
         width: PRINT_NOTATION_WIDTH,
         perLine: PRINT_MEASURES_PER_LINE,
+        continuous: true, // four measures on every printed line
       });
       await pdf.exportSvg(svg, { name: target.name, info: songInfoLine(song) });
     } else {
