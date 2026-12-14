@@ -99,13 +99,13 @@ describe('ABC: quarter-note triplets', () => {
       expect(voices(q, { kickStemsUp: false })).toEqual({
         stickings: `x8 x8 ${HIDE}(3:2:3x8x8x8${SHOW} ||`,
         hands: '^g8 ^g8 (3:2:3^g8^g8^g8 ||',
-        feet: 'F8  (3:2:3F8x8F8 ||',
+        feet: 'F8 x8 (3:2:3F8x8F8 ||',
       });
     });
 
     it('writes a kick on the first beat only as a plain quarter note', () => {
       const q = bar48({ H: HH, K: lane(48, [0, 24], 'o') });
-      expect(voices(q, { kickStemsUp: false }).feet).toBe('F8  F8x8 ||');
+      expect(voices(q, { kickStemsUp: false }).feet).toBe('F8 x8 F8x8 ||');
     });
 
     it('keeps 8th-note triplets when the kick falls between the triplet notes', () => {
