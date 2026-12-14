@@ -2,7 +2,8 @@
 
 How to write a song for Groove Studio by hand, for example when transcribing a
 drum chart. The working example is [`example_song.json`](example_song.json) in
-this folder. It passes the app's own import check.
+this folder. It passes the app's own import check. For a song with triplets, see
+[`example_triplets.json`](example_triplets.json) (the 1/48 grid, below).
 
 **To load a file:** My Grooves → Restore backup → pick the `.json` file. The song
 appears in My Grooves. Restoring never deletes anything. A record with the same
@@ -163,6 +164,8 @@ If **any** bar has triplets, write the **whole song** with `"division": 48` (and
 `Div=48` in every query), in a meter with a quarter-note beat (2/4, 3/4, 4/4, 5/4).
 This doc calls it the 1/48 grid; the app's grid button for it reads **"1/32 trip"**
 (32nd-note triplets, 12 per quarter note).
+The worked example is [`example_triplets.json`](example_triplets.json): 8th-note
+triplets, a sextuplet, a shuffle, quarter-note triplets and a triplet tom fill.
 On this grid a quarter note has 12 steps, and straight notes and triplets both fall
 exactly on a step:
 
