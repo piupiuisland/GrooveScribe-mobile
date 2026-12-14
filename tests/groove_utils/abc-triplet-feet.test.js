@@ -79,11 +79,14 @@ describe('ABC: the feet voice on triplet grids, kick stems down', () => {
   });
 
   it('a kick between the hands 8ths on a triplet: the beat stays a triplet', () => {
-    const q = bar48(lane(48, [...TRIPS, 12, 18]), lane(48, [...KICKS, 16], 'o'));
+    const q = bar48(lane(48, [...TRIPS, 12, 18]), lane(48, [...KICKS, 20], 'o'));
     expect(voices(q, false)).toEqual({
       hands: '(3:3:3^g4^g4^g4 (6:6:6^g2z2z2^g2z2z2 (3:3:3^g4^g4^g4 (3:3:3^g4^g4^g4 ||',
-      feet: 'F4x4x4 x2x2F2x2x2x2 F4x4x4 F4x4x4 ||',
+      feet: 'F4x4x4 x2x2x2x2F2x2 F4x4x4 F4x4x4 ||',
     });
+    // a kick on slot 16 instead is the third note of a quarter-note triplet with beat 1
+    const q16 = bar48(lane(48, [...TRIPS, 12, 18]), lane(48, [...KICKS, 16], 'o'));
+    expect(voices(q16, false).feet).toBe('(3:3:3F8x8F8  F4x4x4 F4x4x4 ||');
   });
 
   it('plain 8ths and 16ths keep the kicks between the hands notes', () => {
@@ -140,11 +143,17 @@ describe('ABC: the feet voice on triplet grids, kick stems down', () => {
       });
     });
 
-    it('under a triplet beat next to a plain beat: beat by beat, as before', () => {
+    it('under a triplet beat next to a plain beat: (3:3:3, the plain beat as a triplet group', () => {
       const H = lane(48, [0, 4, 8, 12, 24, 36]);
       expect(voices(bar48(H, lane(48, KICK_TRIPLET, 'o')), false)).toEqual({
         hands: '(3:3:3^g4^g4^g4 (3:3:3^g4z4z4 ^g8 ^g8 ||',
-        feet: 'F4x4F4 x4F4x4 F8 x8 ||',
+        feet: '(3:3:3F8F8F8  F8 x8 ||',
+      });
+      // the other way round, with 8ths and 16ths in the plain beat
+      const H2 = lane(48, [0, 6, 12, 16, 20, 24, 36]);
+      expect(voices(bar48(H2, lane(48, KICK_TRIPLET, 'o')), false)).toEqual({
+        hands: '(6:6:6^g2z2z2^g2z2z2 (3:3:3^g4^g4^g4 ^g8 ^g8 ||',
+        feet: '(3:3:3F8F8F8  F8 x8 ||',
       });
     });
 
@@ -154,6 +163,8 @@ describe('ABC: the feet voice on triplet grids, kick stems down', () => {
         [lane(48, [0, 4, 8, 12, 16, 20, 24, 36]), lane(48, KICK_TRIPLET, 'o')],
         [lane(48, [0, 6, 12, 15, 24, 30, 36, 42]), lane(48, [12, 20, 28], 'o')],
         [lane(48, []), lane(48, [8, 16, 32, 40], 'o')],
+        [lane(48, [0, 4, 8, 12, 24, 36]), lane(48, KICK_TRIPLET, 'o')],
+        [lane(48, [0, 3, 6, 9, 12, 16, 20, 36]), lane(48, [0, 8, 16, 36], 'o')],
       ];
       for (const [H, K] of bars) {
         const { hands, feet } = voices(bar48(H, K), false);
