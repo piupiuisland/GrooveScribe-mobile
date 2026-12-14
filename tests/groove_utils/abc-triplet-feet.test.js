@@ -106,8 +106,60 @@ describe('ABC: the feet voice on triplet grids, kick stems down', () => {
     ];
     for (const [H, K] of bars) {
       const { hands, feet } = voices(bar48(H, K), false);
-      expect(units(feet), `${H} / ${K}`).toBe(units(hands));
+      expect(units(feet), `${H} / ${K}`).toBeCloseTo(units(hands), 6);
     }
+  });
+
+  describe('a quarter-note triplet in the kick alone', () => {
+    const KICK_TRIPLET = [0, 8, 16, 24];
+
+    it('under plain hands: (3:2:3 in the feet, the hands written on their own', () => {
+      expect(voices(bar48(lane(48, [0, 12, 24, 36]), lane(48, KICK_TRIPLET, 'o')), false)).toEqual({
+        hands: '^g8 ^g8 ^g8 ^g8 ||',
+        feet: '(3:2:3F8F8F8  F8 x8 ||',
+      });
+      const eighths = lane(48, [0, 6, 12, 18, 24, 30, 36, 42]);
+      expect(voices(bar48(eighths, lane(48, [24, 32, 40], 'o')), false)).toEqual({
+        hands: '^g4^g4 ^g4^g4 ^g4^g4 ^g4^g4 ||',
+        feet: 'x4x4 x4x4 (3:2:3F8F8F8  ||',
+      });
+    });
+
+    it('under silent hands: the hands rest', () => {
+      expect(voices(bar48(lane(48, [24, 36]), lane(48, KICK_TRIPLET, 'o')), false)).toEqual({
+        hands: 'z8 z8 ^g8 ^g8 ||',
+        feet: '(3:2:3F8F8F8  F8 x8 ||',
+      });
+    });
+
+    it('under two beats of hands triplets: (3:3:3, which lasts as long as two triplet groups', () => {
+      const H = lane(48, [0, 4, 8, 12, 16, 20, 24, 36]);
+      expect(voices(bar48(H, lane(48, KICK_TRIPLET, 'o')), false)).toEqual({
+        hands: '(3:3:3^g4^g4^g4 (3:3:3^g4^g4^g4 ^g8 ^g8 ||',
+        feet: '(3:3:3F8F8F8  F8 x8 ||',
+      });
+    });
+
+    it('under a triplet beat next to a plain beat: beat by beat, as before', () => {
+      const H = lane(48, [0, 4, 8, 12, 24, 36]);
+      expect(voices(bar48(H, lane(48, KICK_TRIPLET, 'o')), false)).toEqual({
+        hands: '(3:3:3^g4^g4^g4 (3:3:3^g4z4z4 ^g8 ^g8 ||',
+        feet: 'F4x4F4 x4F4x4 F8 x8 ||',
+      });
+    });
+
+    it('the feet still last as long as the hands', () => {
+      const bars = [
+        [lane(48, [0, 12, 24, 36]), lane(48, KICK_TRIPLET, 'o')],
+        [lane(48, [0, 4, 8, 12, 16, 20, 24, 36]), lane(48, KICK_TRIPLET, 'o')],
+        [lane(48, [0, 6, 12, 15, 24, 30, 36, 42]), lane(48, [12, 20, 28], 'o')],
+        [lane(48, []), lane(48, [8, 16, 32, 40], 'o')],
+      ];
+      for (const [H, K] of bars) {
+        const { hands, feet } = voices(bar48(H, K), false);
+        expect(units(feet), `${H} / ${K}`).toBeCloseTo(units(hands), 6);
+      }
+    });
   });
 
   it('with the stems up the output is unchanged (no feet voice)', () => {
