@@ -2,6 +2,8 @@
 <title>abc2svg - 6.</title><style type="text/css">
 .fill {fill: currentColor}
 .stroke {stroke: currentColor; fill: none; stroke-width: .7}
+.bar .stroke {stroke-width: 1.5}
+
 .f1_1 {font:italic 14px serif}
 </style><defs>
 <path id="pclef" class="stroke" style="stroke-width:1.4" d="m-4 10h5.4v-20h-5.4v20"></path>
@@ -21,8 +23,12 @@
 "<text style="font:italic 12px serif" x="721.01" y="-32.36" text-anchor="middle">3</text>
 "<text style="font:italic 12px serif" x="825.13" y="-32.36" text-anchor="middle">3</text>
 "</g>
+<g class="bar">
 <path class="stroke" d="m457.28 85.04v-24.00"></path>
+</g>
+<g class="bar">
 <path class="stroke" d="m885.33 85.04v-24.00"></path>
+</g>
 <path class="stroke" d="m0.00 85.04
 h885.33m-885.33 -6h885.33m-885.33 -6h885.33m-885.33 -6h885.33m-885.33 -6h885.33"></path>
 <use x="12.00" y="73.04" xlink:href="#pclef"></use>
@@ -160,6 +166,8 @@ l70.09 0.00v3.20l-70.09 0.00"></path>
 <title>abc2svg - 6.</title><style type="text/css">
 .fill {fill: currentColor}
 .stroke {stroke: currentColor; fill: none; stroke-width: .7}
+.bar .stroke {stroke-width: 1.5}
+
 </style><defs>
 <path id="pclef" class="stroke" style="stroke-width:1.4" d="m-4 10h5.4v-20h-5.4v20"></path>
 <path id="hl" class="stroke" d="m-6 0h12"></path>
@@ -181,8 +189,10 @@ l70.09 0.00v3.20l-70.09 0.00"></path>
 "<text style="font:italic 12px serif" x="537.78" y="-53.70" text-anchor="middle">3</text>
 "<text style="font:italic 12px serif" x="751.97" y="-53.70" text-anchor="middle">3</text>
 "</g>
+<g class="bar">
 <path class="stroke" d="m885.33 63.70v-24.00"></path>
 <path class="stroke" d="m882.33 63.70v-24.00"></path>
+</g>
 <path class="stroke" d="m0.00 63.70
 h885.33m-885.33 -6h885.33m-885.33 -6h885.33m-885.33 -6h885.33m-885.33 -6h885.33"></path>
 <use x="12.00" y="51.70" xlink:href="#pclef"></use>

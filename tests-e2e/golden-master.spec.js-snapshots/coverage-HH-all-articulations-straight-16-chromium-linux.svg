@@ -2,6 +2,8 @@
 <title>abc2svg - 6.</title><style type="text/css">
 .fill {fill: currentColor}
 .stroke {stroke: currentColor; fill: none; stroke-width: .7}
+.bar .stroke {stroke-width: 1.5}
+
 .f1_1 {font:italic 14px serif}
 </style><defs>
 <path id="pclef" class="stroke" style="stroke-width:1.4" d="m-4 10h5.4v-20h-5.4v20"></path>
@@ -14,8 +16,10 @@
 </g>
 <circle id="opend" class="stroke" cx="0" cy="-3" r="2.5"></circle>
 <path id="dplus" class="stroke" style="stroke-width:1.7" d="m0 -0.5v-6m-3 3h6"></path>
-</defs><g transform="scale(0.75)"><path class="stroke" d="m885.33 99.04v-24.00"></path>
+</defs><g transform="scale(0.75)"><g class="bar">
+<path class="stroke" d="m885.33 99.04v-24.00"></path>
 <path class="stroke" d="m882.33 99.04v-24.00"></path>
+</g>
 <path class="stroke" d="m0.00 99.04
 h885.33m-885.33 -6h885.33m-885.33 -6h885.33m-885.33 -6h885.33m-885.33 -6h885.33"></path>
 <use x="12.00" y="87.04" xlink:href="#pclef"></use>

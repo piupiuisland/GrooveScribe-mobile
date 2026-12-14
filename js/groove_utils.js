@@ -777,12 +777,16 @@ function GrooveUtils() {
     };
 
     // annotations
-    this.anno_start = function (type, start, stop, x, y, w, h) {};
+    // each bar line goes in <g class="bar">, which the ABC header's style draws bolder
+    this.anno_start = function (type, start, stop, x, y, w, h) {
+      if (type == 'bar') root.abc_obj.out_svg('<g class="bar">\n');
+    };
     this.svg_highlight_y = 0;
     this.svg_highlight_h = 44;
     this.anno_stop = function (type, start, stop, x, y, w, h) {
       // create a rectangle
       if (type == 'bar') {
+        root.abc_obj.out_svg('</g>\n');
         // use the bar as the default y & hack
         this.svg_highlight_y = y + 5;
         this.svg_highlight_h = h + 10;

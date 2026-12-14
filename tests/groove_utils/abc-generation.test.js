@@ -117,6 +117,7 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%deco (. 0 a 5 1 1 "@-8,-3("\n' +
           '%%deco ). 0 a 5 1 1 "@4,-3)"\n' +
           '%%beginsvg\n' +
+          '<style type="text/css">\n.bar .stroke {stroke-width: 1.5}\n</style>\n' +
           ' <defs>\n' +
           ' <path id="Xhead" d="m-3,-3 l6,6 m0,-6 l-6,6" class="stroke" style="stroke-width:1.2"/>\n' +
           ' <path id="Trihead" d="m-3,2 l 6,0 l-3,-6 l-3,6 l6,0" class="stroke" style="stroke-width:1.2"/>\n' +
@@ -416,6 +417,7 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%deco (. 0 a 5 1 1 "@-8,-3("\n' +
           '%%deco ). 0 a 5 1 1 "@4,-3)"\n' +
           '%%beginsvg\n' +
+          '<style type="text/css">\n.bar .stroke {stroke-width: 1.5}\n</style>\n' +
           ' <defs>\n' +
           ' <path id="Xhead" d="m-3,-3 l6,6 m0,-6 l-6,6" class="stroke" style="stroke-width:1.2"/>\n' +
           ' <path id="Trihead" d="m-3,2 l 6,0 l-3,-6 l-3,6 l6,0" class="stroke" style="stroke-width:1.2"/>\n' +
