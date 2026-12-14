@@ -2,6 +2,8 @@
 <title>abc2svg - 6. Half Time Shuffle</title><style type="text/css">
 .fill {fill: currentColor}
 .stroke {stroke: currentColor; fill: none; stroke-width: .7}
+.bar .stroke {stroke-width: 1.5}
+
 .f1_1 {font:20px calibri}
 .f2_1 {font:italic 14px serif}
 .f3_1 {font:16px calibri}
@@ -19,8 +21,10 @@
 "<text style="font:italic 12px serif" x="542.71" y="-3.69" text-anchor="middle">3</text>
 "<text style="font:italic 12px serif" x="753.88" y="-3.69" text-anchor="middle">3</text>
 "</g>
+<g class="bar">
 <path class="stroke" d="m885.33 107.71v-24.00"></path>
 <path class="stroke" d="m882.33 107.71v-24.00"></path>
+</g>
 <path class="stroke" d="m0.00 107.71
 h885.33m-885.33 -6h885.33m-885.33 -6h885.33m-885.33 -6h885.33m-885.33 -6h885.33"></path>
 <use x="12.00" y="95.71" xlink:href="#pclef"></use>

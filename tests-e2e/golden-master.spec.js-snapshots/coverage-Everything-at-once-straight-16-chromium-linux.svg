@@ -2,6 +2,8 @@
 <title>abc2svg - 6.</title><style type="text/css">
 .fill {fill: currentColor}
 .stroke {stroke: currentColor; fill: none; stroke-width: .7}
+.bar .stroke {stroke-width: 1.5}
+
 .f1_1 {font:italic 14px serif}
 .f2_1 {font:16px calibri}
 </style><defs>
@@ -25,8 +27,10 @@
 <text class="f2_1" x="317.83" y="-58.56">R/L</text>
 <text class="f2_1" x="371.74" y="-58.56">&amp;</text>
 </g>
+<g class="bar">
 <path class="stroke" d="m885.33 116.04v-24.00"></path>
 <path class="stroke" d="m882.33 116.04v-24.00"></path>
+</g>
 <path class="stroke" d="m0.00 116.04
 h885.33m-885.33 -6h885.33m-885.33 -6h885.33m-885.33 -6h885.33m-885.33 -6h885.33"></path>
 <use x="12.00" y="104.04" xlink:href="#pclef"></use>
