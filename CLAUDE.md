@@ -127,11 +127,12 @@ query, createdAt, updatedAt}` whose content is the Groove Scribe query; search/f
   (fired before the next loop's MIDI loads); count-in is a separate count-in MIDI loaded first
   (`engine.countInMeasures`, `engine.inCountIn`). Beat pads follow the MIDI clock — the precise
   Web Audio-clock sync is deferred to a later version.
-- `pdf.js` — pure minimal PDF writer: one A4 page that is one JPEG (so any script in a groove
+- `pdf.js` — pure minimal PDF writer: A4 pages that are each one JPEG (so any script in a groove
   name prints without embedding fonts, and no PDF library is bundled).
-- `exportPdf.js` — draws the PDF page on a 200-dpi canvas: name, info line, notation (2 measures
-  per line, short last line not stretched, via `createABCFromGrooveData`'s optional
-  `{ measuresPerLine, stretchLast }`; abc2svg returns one `<svg>` per line), footer.
+- `exportPdf.js` — draws the PDF pages on 200-dpi canvases: name and info line on page 1, notation
+  (`PRINT_MEASURES_PER_LINE` = 4 measures per line, short last line not stretched, via
+  `createABCFromGrooveData`'s optional `{ measuresPerLine, stretchLast }`; abc2svg returns one
+  `<svg>` per line, and a line never splits across pages), footer with page numbers ("1/3").
 - `files.js` — share sheet or download; `'needs-tap'` when Safari refuses `navigator.share`
   after the async work, and the app shows a "PDF ready" sheet whose tap shares it.
 - `gridView.js` — the tap-to-edit grid markup, shared by the editor and the song page.
@@ -149,12 +150,17 @@ A wide (laptop-first, still usable on a phone) page for whole songs, opened from
   note value per song. `writtenGroove` (each part once, for the sheet) and `playedGroove`
   (with repeats, for playback) join blocks with `concatGrooves`.
 - The sheet: `songSheet.js` renders `writtenGroove` one measure per line, then `songAbc` regroups
-  it: each part starts a line, `perLine` measures per line (4 on a wide screen, 2 in the PDF),
-  `|:`…`:|` around a part played ×2; ×3+ has no repeat signs but `||` at its end. Text over a part's
-  first bar is abc2svg `"@x,y"` annotations in the Stickings voice, so it starts at the staff's left
-  (`TEXT_X` offsets per line start): "Play Nx" on top, then the tempo ("♩ = 80", first part only,
-  `song.showTempo`, the "Tempo on sheet" toggle) and the part name (italic, `%%setfont-1`).
-  `sheetLines` predicts which line each measure lands on (click-to-select, playhead).
+  it: on screen each part starts a line, `perLine` measures per line (4 on a wide screen, 2 on a
+  phone); the PDF (`continuous: true`) fills every line with 4 measures, so a part may start inside
+  a line. `|:`…`:|` around a part played ×2 (its `|:` replaces the barline before it; `:|` then `|:`
+  becomes `::`); ×3+ has no repeat signs but `||` at its end, as has the last part. Text over a
+  part's first bar is abc2svg `"@x,y"` annotations in the Stickings voice, so it starts at the
+  staff's left (`TEXT_X` offsets per line start) or at the bar inside a line: "Play Nx" on top,
+  then the tempo ("♩ = 80", first part only, `song.showTempo`, the "Tempo on sheet" toggle) and
+  the part name (italic, `%%setfont-1`), lifted a row over any sticking in the first measure. On
+  a ×2 part the text goes on the first note after the `|:` (abc2svg drops text before a `|:` that
+  follows a `:|`). `sheetLines` predicts which line each measure lands on (click-to-select,
+  playhead).
 - Playback plays the song once (stops on the engine's `'loop'` event) or loops the selected part;
   the engine's note highlighting is turned off (it maps written, not played, notes).
 - The song editor's grid is the whole kit (`SONG_LANES`): Crash L / Crash R (own lanes, URL `C1` /
