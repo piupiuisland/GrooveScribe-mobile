@@ -517,6 +517,7 @@ async function start() {
     },
     open: (next) => openRecord(next, { show: false }),
     describe: summarize,
+    toast,
   });
   // "#view=library" (e.g. back from the song page) opens My Grooves.
   const startView = new URLSearchParams(location.hash.slice(1)).get('view');

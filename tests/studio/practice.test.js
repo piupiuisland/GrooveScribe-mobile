@@ -82,6 +82,41 @@ describe('storedPractice', () => {
     expect(normalizePractice(storedPractice(kept, { bpm: 70 }, gd), gd).bpm).toBe(70);
   });
 
+  it('does not store a tempo equal to what the groove gives anyway', () => {
+    expect(storedPractice({}, { bpm: 80, targetBpm: 80, startBpm: 60 }, groove())).toEqual({});
+    expect(storedPractice({}, { targetBpm: 120, startBpm: 60 }, groove())).toEqual({
+      targetBpm: 120,
+    });
+    expect(storedPractice({}, { targetBpm: 70, startBpm: 50 }, groove())).toEqual({
+      targetBpm: 70,
+    });
+  });
+
+  it('tidies settings an older version stored in full', () => {
+    const old = normalizePractice({ countIn: 2 }, groove()); // what was saved before
+    const gd = groove();
+    const kept = storedPractice(old, {}, gd);
+    expect(kept).toEqual({
+      speedUp: false,
+      step: 5,
+      loopsPerStage: 4,
+      countIn: 2,
+      metronome: true,
+    });
+    setTempo(gd, 100);
+    addMeasure(gd);
+    expect(normalizePractice(kept, gd)).toMatchObject({ bpm: 100, targetBpm: 100, toMeasure: 2 });
+  });
+
+  it('starts a speed-up below a target that is under the groove tempo', () => {
+    const gd = groove();
+    const kept = storedPractice(undefined, { speedUp: true, targetBpm: 100 }, gd);
+    setTempo(gd, 150); // the groove got faster than the practice target
+    const s = normalizePractice(kept, gd);
+    expect([s.startBpm, s.targetBpm]).toEqual([80, 100]);
+    expect(tempoStages(s).length).toBeGreaterThan(1);
+  });
+
   it('stores a range to the last measure as "to the end"', () => {
     const gd = groove();
     addMeasure(gd);

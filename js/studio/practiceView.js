@@ -54,6 +54,7 @@ function lightPad(beat, countIn) {
  * @param {() => Promise<Object[]>} deps.grooves  The grooves to pick from (no songs).
  * @param {(record: Object) => void} deps.open   Make a groove the open one.
  * @param {(record: Object) => string} deps.describe  "80 BPM · 1 measure · 4/4"
+ * @param {(message: string) => void} deps.toast
  */
 export function createPracticeView(deps) {
   const { engine } = deps;
@@ -69,8 +70,8 @@ export function createPracticeView(deps) {
   // ------------------------------------------------------------- settings
 
   function load() {
-    const practice = deps.record().practice;
-    stored = practice && typeof practice === 'object' ? { ...practice } : {};
+    // Drops values older versions stored that only repeat the groove's own.
+    stored = storedPractice(deps.record().practice, {}, deps.groove());
     settings = normalizePractice(stored, deps.groove());
   }
 
@@ -343,7 +344,13 @@ export function createPracticeView(deps) {
   let choices = [];
   $('practicePick').addEventListener('click', async () => {
     if (running) return;
-    choices = await deps.grooves();
+    try {
+      choices = await deps.grooves();
+    } catch (error) {
+      console.warn('Could not read My Grooves', error);
+      deps.toast('Couldn’t load your grooves');
+      return;
+    }
     const current = deps.record().id;
     $('practicePickList').innerHTML = choices
       .map(
