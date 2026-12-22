@@ -701,7 +701,57 @@ h2 {
 
 /* ------------------------------------------------------------- practice */
 
+/* The groove's name: tap to practice another groove. */
+.practice-pick {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  color: var(--text);
+  text-align: left;
+}
+
+.practice-pick svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.practice-pick:disabled svg {
+  visibility: hidden;
+}
+
+.pick-list {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.pick-dialog .pick-list button {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+
+.pick-dialog .pick-list button[aria-current] .pick-name {
+  color: var(--accent);
+}
+
+.pick-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .practice-title {
+  min-width: 0;
   color: var(--text);
   font-size: 17px;
   font-weight: 600;
