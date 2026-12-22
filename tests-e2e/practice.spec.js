@@ -123,8 +123,79 @@ test('practices a range of measures', async ({ page }) => {
   await expect(page.locator('#toMeasure')).toHaveValue('2');
   await page.locator('#fromMeasure').selectOption('2');
   await expect(page.locator('#fromMeasure')).toHaveValue('2');
+  // A range to the last measure is stored as "to the end".
   const record = await page.evaluate(() => window.grooveStudio.record.practice);
-  expect(record).toMatchObject({ fromMeasure: 2, toMeasure: 2 });
+  expect(record).toEqual({ fromMeasure: 2 });
+});
+
+test('follows the groove tempo and measures until they are set in Practice', async ({ page }) => {
+  await openPractice(page);
+  await page.locator('#countInChips .chip[data-value="0"]').tap(); // any practice setting
+  await page.locator('.tabbar [data-nav="editor"]').tap();
+  await page.locator('#tempoUp').tap();
+  await page.locator('#tempoUp').tap();
+  await page.locator('#addMeasure').tap();
+  await page.locator('.tabbar [data-nav="practice"]').tap();
+  await expect(page.locator('#practiceBpm')).toHaveText('82');
+  await expect(page.locator('#practiceTempoValue')).toHaveText('82');
+  await expect(page.locator('#toMeasure')).toHaveValue('2');
+  await expect(page.locator('#countInChips .chip[aria-pressed="true"]')).toHaveText('Off');
+
+  // A practice tempo set here stays when the groove's tempo changes.
+  await page.locator('#practiceTempoDown').tap();
+  await expect(page.locator('#practiceTempoValue')).toHaveText('81');
+  await page.locator('.tabbar [data-nav="editor"]').tap();
+  await page.locator('#tempoUp').tap();
+  await page.locator('.tabbar [data-nav="practice"]').tap();
+  await expect(page.locator('#practiceTempoValue')).toHaveText('81');
+});
+
+const TOM_FILL =
+  '/studio.html?TimeSig=4/4&Div=16&Title=Tom%20Fill%2001&Tempo=90&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----O-------O---|&K=|o-------o-------|';
+
+/** Two grooves in the library: Basic Rock Beat, then Tom Fill 01 (open). */
+async function twoGrooves(page) {
+  await page.goto('/studio.html');
+  await page.waitForSelector('#sheet svg');
+  await page.evaluate(() => window.grooveStudio.started);
+  await page.goto(TOM_FILL);
+  await page.waitForSelector('#sheet svg');
+  await page.evaluate(() => window.grooveStudio.started);
+}
+
+test('picks another groove from My Grooves to practice', async ({ page }) => {
+  await twoGrooves(page);
+  await page.locator('.tabbar [data-nav="practice"]').tap();
+  await expect(page.locator('#practiceTitle')).toHaveText('Tom Fill 01');
+  await expect(page.locator('#practiceBpm')).toHaveText('90');
+
+  await page.locator('#practicePick').tap();
+  const choices = page.locator('#practicePickList button');
+  await expect(choices).toHaveCount(2);
+  await expect(page.locator('#practicePickList button[aria-current]')).toContainText('Tom Fill 01');
+  await expect(choices.filter({ hasText: 'Basic Rock Beat' })).toContainText('80 BPM · 1 measure');
+  await choices.filter({ hasText: 'Basic Rock Beat' }).tap();
+
+  await expect(page.locator('#practicePicker')).not.toBeVisible();
+  await expect(page.locator('#view-practice')).toBeVisible();
+  await expect(page.locator('#practiceTitle')).toHaveText('Basic Rock Beat');
+  await expect(page.locator('#practiceBpm')).toHaveText('80');
+  // It is now the open groove, in the editor too.
+  await page.locator('.tabbar [data-nav="editor"]').tap();
+  await expect(page.locator('#title')).toHaveValue('Basic Rock Beat');
+});
+
+test('My Grooves opens a groove straight in Practice', async ({ page }) => {
+  await twoGrooves(page);
+  await page.locator('.tabbar [data-nav="library"]').tap();
+  await page
+    .locator('.groove-item', { hasText: 'Basic Rock Beat' })
+    .locator('[data-action="more"]')
+    .tap();
+  await page.locator('#grooveActions button[value="practice"]').tap();
+  await expect(page.locator('#view-practice')).toBeVisible();
+  await expect(page.locator('#practiceTitle')).toHaveText('Basic Rock Beat');
+  await expect(page.locator('#practiceSheet svg')).toBeVisible();
 });
 
 test('start and target BPM can be typed exactly or nudged by 1', async ({ page }) => {

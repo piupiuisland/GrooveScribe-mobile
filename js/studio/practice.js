@@ -28,6 +28,9 @@ const pick = (value, options, fallback) => (options.includes(value) ? value : fa
  * @property {number} toMeasure      1-based, inclusive.
  */
 
+// Speed-up starts 20 BPM below the groove's tempo, or below the target if that is lower.
+const defaultStart = (gd, targetBpm) => clampTempo(Math.min(grooveBpm(gd), targetBpm) - 20);
+
 /**
  * Complete, valid settings for a groove from whatever is stored (possibly
  * nothing, or data from an older version / a backup file).
@@ -40,7 +43,7 @@ export function normalizePractice(stored, gd) {
   // All tempos here count the groove's beats (dotted quarters in 6/8).
   const bpm = clampTempo(num(s.bpm, grooveBpm(gd)));
   const targetBpm = clampTempo(num(s.targetBpm, grooveBpm(gd)));
-  const startBpm = Math.min(targetBpm, clampTempo(num(s.startBpm, targetBpm - 20)));
+  const startBpm = Math.min(targetBpm, clampTempo(num(s.startBpm, defaultStart(gd, targetBpm))));
   let fromMeasure = Math.round(num(s.fromMeasure, 1));
   let toMeasure = Math.round(num(s.toMeasure, measures));
   fromMeasure = Math.min(measures, Math.max(1, fromMeasure));
@@ -57,6 +60,30 @@ export function normalizePractice(stored, gd) {
     fromMeasure,
     toMeasure,
   };
+}
+
+/**
+ * What to store on the groove after the user changes some settings: only the
+ * values the user chose. Everything else keeps following the groove, so a
+ * tempo change or a new measure in the editor shows up in Practice. A value
+ * equal to what the groove gives anyway is not stored: a tempo equal to the
+ * groove's (or, for the start, its default), a range that ends on the last
+ * measure ("to the end") or starts on the first. With no changes this also
+ * tidies settings that older versions stored in full (all values).
+ * @param {Object|undefined} stored  What the record holds now.
+ * @param {Object} changes           The values the user just set.
+ * @param {import('../grooveData.js').GrooveData} gd  The groove.
+ */
+export function storedPractice(stored, changes, gd) {
+  const next = { ...(stored && typeof stored === 'object' ? stored : {}), ...changes };
+  if (next.toMeasure >= gd.numberOfMeasures) delete next.toMeasure;
+  if (next.fromMeasure <= 1) delete next.fromMeasure;
+  const bpm = grooveBpm(gd);
+  if (next.bpm === bpm) delete next.bpm;
+  if (next.targetBpm === bpm) delete next.targetBpm;
+  const target = clampTempo(Number.isFinite(next.targetBpm) ? next.targetBpm : bpm);
+  if (next.startBpm === defaultStart(gd, target)) delete next.startBpm;
+  return next;
 }
 
 /** Tempo of each stage: start, start+step, …, ending exactly on the target. */

@@ -30,7 +30,7 @@ import {
   divisionLabel,
   totalNotes,
 } from './grooveModel.js';
-import { createRecord, grooveQueryFromLink, isSong } from './library.js';
+import { createRecord, grooveQueryFromLink, isSong, filterRecords, summarize } from './library.js';
 import { openStore } from './storage.js';
 import { createLibraryView } from './libraryView.js';
 import { StudioEngine } from './engine.js';
@@ -485,6 +485,10 @@ async function start() {
     },
     currentId: () => record && record.id,
     open: (next) => openRecord(next),
+    practice: (next) => {
+      openRecord(next, { show: false });
+      showView('practice');
+    },
     beforeRead: flushSave,
     updated: (changedRecord) => {
       // e.g. renamed or restored from a backup while open in the editor
@@ -507,6 +511,13 @@ async function start() {
     record: () => record,
     groove: () => groove,
     save: savePractice,
+    grooves: async () => {
+      await flushSave();
+      return filterRecords(await store.list()).filter((r) => !isSong(r));
+    },
+    open: (next) => openRecord(next, { show: false }),
+    describe: summarize,
+    toast,
   });
   // "#view=library" (e.g. back from the song page) opens My Grooves.
   const startView = new URLSearchParams(location.hash.slice(1)).get('view');

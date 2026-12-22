@@ -127,7 +127,10 @@
         <section class="view" id="view-practice" aria-label="Practice" hidden>
           <div class="card now-playing">
             <div class="row">
-              <h2 class="practice-title" id="practiceTitle"></h2>
+              <button type="button" class="practice-pick" id="practicePick" aria-haspopup="dialog" aria-label="Choose a groove to practice">
+                <span class="practice-title" id="practiceTitle"></span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
+              </button>
               <span class="practice-bpm"><span id="practiceBpm">80</span> BPM</span>
             </div>
             <div class="sheet practice-sheet" id="practiceSheet" aria-label="Sheet music"></div>
@@ -244,12 +247,21 @@
         <form method="dialog">
           <p class="sheet-title" id="grooveActionsTitle"></p>
           <button value="open">Open in editor</button>
+          <button value="practice">Practice</button>
           <button value="rename">Rename</button>
           <button value="duplicate">Duplicate</button>
           <button value="move">Move to folder</button>
           <button value="share">Share link</button>
           <button value="pdf">Export PDF</button>
           <button value="delete" class="danger">Delete</button>
+          <button value="cancel" class="cancel">Cancel</button>
+        </form>
+      </dialog>
+
+      <dialog class="sheet-dialog pick-dialog" id="practicePicker" aria-labelledby="practicePickerTitle">
+        <form method="dialog">
+          <p class="sheet-title" id="practicePickerTitle">Practice which groove?</p>
+          <div class="pick-list" id="practicePickList"></div>
           <button value="cancel" class="cancel">Cancel</button>
         </form>
       </dialog>

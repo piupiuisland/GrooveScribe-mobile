@@ -1,5 +1,6 @@
 import {
   normalizePractice,
+  storedPractice,
   tempoStages,
   planSummary,
   progressAt,
@@ -7,7 +8,13 @@ import {
   beatAt,
   progressionChartSvg,
 } from '../../js/studio/practice.js';
-import { LANES, parseGroove, addMeasure, toggleCell } from '../../js/studio/grooveModel.js';
+import {
+  LANES,
+  parseGroove,
+  addMeasure,
+  toggleCell,
+  setTempo,
+} from '../../js/studio/grooveModel.js';
 
 const groove = () =>
   parseGroove('?TimeSig=4/4&Div=8&Tempo=80&Measures=1&H=|xxxxxxxx|&S=|----O---|&K=|o-------|');
@@ -53,6 +60,72 @@ describe('normalizePractice', () => {
     expect(s.loopsPerStage).toBe(4);
     expect(s.countIn).toBe(1);
     expect([s.fromMeasure, s.toMeasure]).toEqual([1, 1]);
+  });
+});
+
+describe('storedPractice', () => {
+  it('keeps only what the user chose', () => {
+    expect(storedPractice(undefined, { countIn: 2 }, groove())).toEqual({ countIn: 2 });
+    expect(storedPractice({ countIn: 2 }, { metronome: false }, groove())).toEqual({
+      countIn: 2,
+      metronome: false,
+    });
+  });
+
+  it('lets untouched tempos follow the groove', () => {
+    const gd = groove();
+    const kept = storedPractice(undefined, { countIn: 0 }, gd);
+    setTempo(gd, 100); // tempo changed in the editor afterwards
+    const s = normalizePractice(kept, gd);
+    expect([s.bpm, s.startBpm, s.targetBpm]).toEqual([100, 80, 100]);
+    // A practice tempo the user set stays.
+    expect(normalizePractice(storedPractice(kept, { bpm: 70 }, gd), gd).bpm).toBe(70);
+  });
+
+  it('does not store a tempo equal to what the groove gives anyway', () => {
+    expect(storedPractice({}, { bpm: 80, targetBpm: 80, startBpm: 60 }, groove())).toEqual({});
+    expect(storedPractice({}, { targetBpm: 120, startBpm: 60 }, groove())).toEqual({
+      targetBpm: 120,
+    });
+    expect(storedPractice({}, { targetBpm: 70, startBpm: 50 }, groove())).toEqual({
+      targetBpm: 70,
+    });
+  });
+
+  it('tidies settings an older version stored in full', () => {
+    const old = normalizePractice({ countIn: 2 }, groove()); // what was saved before
+    const gd = groove();
+    const kept = storedPractice(old, {}, gd);
+    expect(kept).toEqual({
+      speedUp: false,
+      step: 5,
+      loopsPerStage: 4,
+      countIn: 2,
+      metronome: true,
+    });
+    setTempo(gd, 100);
+    addMeasure(gd);
+    expect(normalizePractice(kept, gd)).toMatchObject({ bpm: 100, targetBpm: 100, toMeasure: 2 });
+  });
+
+  it('starts a speed-up below a target that is under the groove tempo', () => {
+    const gd = groove();
+    const kept = storedPractice(undefined, { speedUp: true, targetBpm: 100 }, gd);
+    setTempo(gd, 150); // the groove got faster than the practice target
+    const s = normalizePractice(kept, gd);
+    expect([s.startBpm, s.targetBpm]).toEqual([80, 100]);
+    expect(tempoStages(s).length).toBeGreaterThan(1);
+  });
+
+  it('stores a range to the last measure as "to the end"', () => {
+    const gd = groove();
+    addMeasure(gd);
+    const kept = storedPractice(undefined, { fromMeasure: 2 }, gd);
+    expect(kept).toEqual({ fromMeasure: 2 });
+    expect(storedPractice(kept, { toMeasure: 2 }, gd)).toEqual({ fromMeasure: 2 });
+    expect(storedPractice({}, { fromMeasure: 1, toMeasure: 1 }, gd)).toEqual({ toMeasure: 1 });
+    addMeasure(gd); // a measure added in the editor joins the practice range
+    expect(normalizePractice(kept, gd)).toMatchObject({ fromMeasure: 2, toMeasure: 3 });
   });
 });
 

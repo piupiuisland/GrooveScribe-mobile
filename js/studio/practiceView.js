@@ -1,6 +1,8 @@
-// Practice tab: plays the groove open in the editor with practice settings
-// (tempo or automatic speed-up, count-in, click, measure range) and shows the
-// current beat as big pads, the current note on the staff, and progress.
+// Practice tab: plays the open groove with practice settings (tempo or
+// automatic speed-up, count-in, click, measure range) and shows the current
+// beat as big pads, the current note on the staff, and progress. The groove's
+// name opens a list of My Grooves to practice another one; the pick becomes
+// the open groove, in the editor too.
 //
 // Timing for the display comes from the MIDI player's clock (engine.position);
 // tempo changes are applied at loop boundaries via the engine's 'loop' event.
@@ -10,6 +12,7 @@ import {
   LOOP_OPTIONS,
   COUNT_IN_OPTIONS,
   normalizePractice,
+  storedPractice,
   tempoStages,
   planSummary,
   progressAt,
@@ -20,6 +23,13 @@ import {
 import { setTempo, grooveBpm, mainBeats, TEMPO_MIN, TEMPO_MAX } from './grooveModel.js';
 
 const $ = (id) => document.getElementById(id);
+
+function escapeHtml(text) {
+  return String(text).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+  );
+}
 
 function countInLabel(bars) {
   if (bars === 0) return 'Off';
@@ -41,10 +51,15 @@ function lightPad(beat, countIn) {
  * @param {() => Object} deps.record   The open library record.
  * @param {() => Object} deps.groove   The open GrooveData.
  * @param {(settings: Object) => void} deps.save  Store practice settings on the record.
+ * @param {() => Promise<Object[]>} deps.grooves  The grooves to pick from (no songs).
+ * @param {(record: Object) => void} deps.open   Make a groove the open one.
+ * @param {(record: Object) => string} deps.describe  "80 BPM · 1 measure · 4/4"
+ * @param {(message: string) => void} deps.toast
  */
 export function createPracticeView(deps) {
   const { engine } = deps;
-  let settings = null;
+  let stored = {}; // only the values the user chose (record.practice)
+  let settings = null; // complete settings: stored, the rest from the groove
   let running = false;
   let loop = 0;
   let playing = null; // the GrooveData being played
@@ -55,12 +70,15 @@ export function createPracticeView(deps) {
   // ------------------------------------------------------------- settings
 
   function load() {
-    settings = normalizePractice(deps.record().practice, deps.groove());
+    // Drops values older versions stored that only repeat the groove's own.
+    stored = storedPractice(deps.record().practice, {}, deps.groove());
+    settings = normalizePractice(stored, deps.groove());
   }
 
   function update(changes) {
-    settings = normalizePractice({ ...settings, ...changes }, deps.groove());
-    deps.save(settings);
+    stored = storedPractice(stored, changes, deps.groove());
+    settings = normalizePractice(stored, deps.groove());
+    deps.save(stored);
     renderSettings();
     renderPreview();
   }
@@ -116,6 +134,7 @@ export function createPracticeView(deps) {
       const live = el.closest('#fixedTempo');
       el.disabled = running && !live;
     }
+    $('practicePick').disabled = running;
   }
 
   // -------------------------------------------------------------- display
@@ -269,8 +288,11 @@ export function createPracticeView(deps) {
       return;
     }
     const bpm = Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, Math.round(value)));
-    if (key === 'startBpm') update({ startBpm: bpm, targetBpm: Math.max(bpm, settings.targetBpm) });
-    else update({ targetBpm: bpm, startBpm: Math.min(bpm, settings.startBpm) });
+    // Store the other one only when it has to move, so it can keep following the groove.
+    const changes = { [key]: bpm };
+    if (key === 'startBpm' && bpm > settings.targetBpm) changes.targetBpm = bpm;
+    if (key === 'targetBpm' && bpm < settings.startBpm) changes.startBpm = bpm;
+    update(changes);
   }
   for (const key of ['startBpm', 'targetBpm']) {
     const slider = $(key);
@@ -306,11 +328,49 @@ export function createPracticeView(deps) {
   $('practiceClickBtn').addEventListener('click', () => update({ metronome: !settings.metronome }));
   $('fromMeasure').addEventListener('change', (e) => {
     const fromMeasure = Number(e.target.value);
-    update({ fromMeasure, toMeasure: Math.max(fromMeasure, settings.toMeasure) });
+    update(
+      fromMeasure > settings.toMeasure ? { fromMeasure, toMeasure: fromMeasure } : { fromMeasure }
+    );
   });
   $('toMeasure').addEventListener('change', (e) => {
     const toMeasure = Number(e.target.value);
-    update({ toMeasure, fromMeasure: Math.min(toMeasure, settings.fromMeasure) });
+    update(
+      toMeasure < settings.fromMeasure ? { toMeasure, fromMeasure: toMeasure } : { toMeasure }
+    );
+  });
+
+  // ------------------------------------------------------- groove picker
+
+  let choices = [];
+  $('practicePick').addEventListener('click', async () => {
+    if (running) return;
+    try {
+      choices = await deps.grooves();
+    } catch (error) {
+      console.warn('Could not read My Grooves', error);
+      deps.toast('Couldn’t load your grooves');
+      return;
+    }
+    const current = deps.record().id;
+    $('practicePickList').innerHTML = choices
+      .map(
+        (r) =>
+          `<button value="${escapeHtml(r.id)}"${r.id === current ? ' aria-current="true"' : ''}>` +
+          `<span class="pick-name">${escapeHtml(r.name)}</span>` +
+          `<span class="pick-meta">${escapeHtml(deps.describe(r))}</span></button>`
+      )
+      .join('');
+    $('practicePicker').showModal();
+  });
+  $('practicePicker').addEventListener('close', () => {
+    const dialog = $('practicePicker');
+    const chosen = choices.find((r) => r.id === dialog.returnValue);
+    dialog.returnValue = '';
+    if (!chosen || chosen.id === deps.record().id) return;
+    deps.open(chosen);
+    load();
+    renderSettings();
+    renderPreview();
   });
 
   return {

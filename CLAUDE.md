@@ -19,7 +19,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **867 tests** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                               |
+| `npm test`             | Vitest unit suite — **882 tests** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                               |
 | `npm run test:e2e`     | Playwright golden-master — **113 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
 | `npm run lint`         | ESLint — **0 errors** (~82 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~296 known errors baseline; changes should be typecheck-**neutral**                                                                       |
@@ -121,9 +121,12 @@ query, createdAt, updatedAt}` whose content is the Groove Scribe query; search/f
 - `storage.js` — IndexedDB store (`groove-studio` db, `grooves` store) + in-memory fallback.
 - `libraryView.js` — My Grooves tab DOM (list, action sheet `<dialog>`, import, backup/restore).
 - `practice.js` — pure Practice logic: per-groove settings (`record.practice`, saved without bumping
-  `updatedAt`), tempo stages for automatic speed-up, progress by completed loop, the practice copy
+  `updatedAt`; `storedPractice` keeps only the values the user set, so the rest follow the groove:
+  its tempo, and a range "to the end" picks up added measures), tempo stages for automatic speed-up, progress by completed loop, the practice copy
   of the groove (measure range, tempo, click), beat-from-position, stepped tempo chart SVG.
-- `practiceView.js` — Practice tab DOM. Tempo steps are applied in the engine's `'loop'` event
+- `practiceView.js` — Practice tab DOM. Practice plays the open groove; its name opens a list of
+  My Grooves (songs left out), and the pick becomes the open groove (editor too). My Grooves' ⋯
+  menu also has "Practice". Tempo steps are applied in the engine's `'loop'` event
   (fired before the next loop's MIDI loads); count-in is a separate count-in MIDI loaded first
   (`engine.countInMeasures`, `engine.inCountIn`). Beat pads follow the MIDI clock — the precise
   Web Audio-clock sync is deferred to a later version.

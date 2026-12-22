@@ -38,6 +38,7 @@ function escapeHtml(text) {
  * @param {*} deps.store                  Groove store (storage.js).
  * @param {() => string|null} deps.currentId  Id of the groove open in the editor.
  * @param {(record: Object) => void} deps.open        Open a groove in the editor.
+ * @param {(record: Object) => void} deps.practice    Open a groove in Practice.
  * @param {(record: Object) => void} deps.openSong    Open a song in the song editor.
  * @param {(record: Object) => Promise<void>} deps.exportPdf  Export a groove or song as a PDF.
  * @param {(record: Object) => void} deps.updated     A record changed (e.g. the open one was renamed).
@@ -114,6 +115,9 @@ export function createLibraryView(deps) {
         if (isSong(record)) deps.openSong(record);
         else deps.open(record);
         break;
+      case 'practice':
+        deps.practice(record);
+        break;
       case 'rename': {
         const name = prompt('Rename groove', record.name);
         if (name !== null) await save(renameRecord(record, name));
@@ -166,6 +170,7 @@ export function createLibraryView(deps) {
     $('grooveActionsTitle').textContent = record.name;
     // A share link holds one groove; songs travel by backup for now.
     sheet.querySelector('button[value="share"]').hidden = isSong(record);
+    sheet.querySelector('button[value="practice"]').hidden = isSong(record); // grooves only
     sheet.dataset.id = record.id;
     sheet.showModal();
   }
